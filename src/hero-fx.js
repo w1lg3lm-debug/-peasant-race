@@ -84,7 +84,7 @@ function drawFlightArrow(x,y,height,angle,color){
 function heroStrike(r,fx,f,x,y){
   const winter=r.look.weapon===3;
   const color=winter?'#6cefff':skills[r.id].color;
-  const melee=[0,3,4].includes(r.id)&&r.look.weapon!==1;
+  const melee=[0,3,4,6,7,10,12].includes(r.id)&&r.look.weapon!==1;
   const energy=Math.sin(Math.PI*f);
   const reach=1-(1-f)**4;
   if(melee||r.look.weapon===1){
@@ -273,5 +273,100 @@ function ultimateArt(r,x,y){
   if(r.id===3)heroBarrel(r,t,x,y);
   if(r.id===4)heroWhirl(t,x,y);
   if(r.id===5)heroVeil(r,t,x,y);
+  if(r.id===6)fanOfBlades(r,x,y,hue);
+  if(r.id===7)healingLight(t,x,y,hue);
+  if(r.id===8)bardNotes(t,x,y,hue);
+  if(r.id===9)wildGrowth(t,hue);
+  if(r.id===10)flurry(r,hue);
+  if(r.id===11)rift(t,life,hue);
+  if(r.id===12)shieldWall(t,x,y,hue);
   g.restore();
+}
+
+function fanOfBlades(r,x,y,color){
+  for(const delay of [0,.24]){
+    const f=(r.skillDuration-r.power-delay)/.57;
+    if(f<0||f>1)continue;
+    const k=1-(1-f)**3;
+    for(let i=-4;i<=4;i++){
+      const p=projection(2+k*r.skillRange),dx=midpoint+i*laneWidth*.38*p,dy=floorY(p)-unit*p*.58;
+      const xx=x+k*(dx-x),yy=y+k*(dy-y)-Math.sin(f*Math.PI)*unit*.4;
+      shape(g,color+'66',x,y,xx-unit*p*.06,yy,xx+unit*p*.06,yy);
+      g.save();g.translate(xx,yy);g.rotate(Math.atan2(dx-x,y-dy));
+      const size=unit*(1-f*.78)/70;
+      g.scale(size,size);classWeapon(g,6);g.restore();
+      heroSpark(xx,yy,unit*.057,shine);
+    }
+  }
+}
+function healingLight(t,x,y,color){
+  heroCircle(x,foot,unit*.87,.32,t*1.35,color,true);
+  heroArc(x,y-unit*.61,unit*.35,unit*.095,t*3,TAU,.36,color);
+  for(let i=0;i<14;i++){
+    const f=(t*1.2+i*.381)%1;
+    const a=TAU*i/14+t;
+    const xx=x+unit*.64*Math.sin(a),yy=foot-f*unit*1.6;
+    const w=unit*.06*Math.sin(f*Math.PI);
+    box(g,xx-w,yy-w*.32,w*2,w*.64,color);
+    box(g,xx-w*.32,yy-w,w*.64,w*2,shine);
+  }
+}
+function bardNotes(t,x,y,color){
+  for(let i=0;i<3;i++){
+    const a=t*3.5+TAU*i/3;
+    heroArc(x,y,unit*(.7+i*.06),unit*(.3+i*.06),a,1.9,.05,color);
+  }
+  for(let j=0;j<10;j++){
+    const f=(t*.84+j*.381)%1,angle=j*TAU/10+t*2;
+    const xx=x+unit*Math.cos(angle)*(.69+f*.23),yy=y+unit*(.54-f*1.3);
+    const q=unit*.026*Math.sin(f*Math.PI);
+    if(q<.25)continue;
+    g.save();g.translate(xx,yy);g.rotate(.26*Math.sin(t*5+j));
+    box(g,-3*q,0,4*q,3*q,shine);box(g,0,-6*q,q,6*q,shine);
+    shape(g,color,0,-6*q,4*q,-5*q,5*q,-2*q,0,-4*q);g.restore();
+  }
+}
+function wildGrowth(t,color){
+  for(let i=0;i<15;i++){
+    const f=(i*.215+t*.83)%1,p=projection(2+16*(1-f));
+    const s=unit*p,x=midpoint+((i%3)-1)*laneWidth*p,y=floorY(p);
+    const dx=Math.cos(i*4+t*4)*s*.36,h=s*Math.sin(f*Math.PI)*.82;
+    shape(g,'#225935',x-.09*s,y,x+dx*.5,y-h*.6,x+dx,y-h,x+.09*s,y);
+    shape(g,color,x-.05*s,y,x+dx,y-h,x+.025*s,y);
+    for(const dir of [-1,1]){
+      const root=x+dx*.65,tip=root+dir*h*.32;
+      shape(g,'#5ed645',root,y-h*.65,tip,y-h*.86,root+dir*h*.26,y-h*.57,root,y-h*.51);
+      shape(g,color,root,y-h*.65,tip,y-h*.86,root+dir*h*.18,y-h*.64);
+    }
+    heroSpark(x+dx,y-h,h*.11,shine);
+  }
+}
+function flurry(r,color){
+  for(let i=0;i<3;i++){
+    const f=1-r.pulse/.18,p=projection(1+11*f);
+    const x=midpoint+(i-1)*laneWidth*p,y=floorY(p)-unit*.38*p;
+    heroArc(x,y,unit*.41*p,unit*.29*p,r.time*19+i*2,3.8,.22,color);
+    heroFlare(x,y,unit*.21*p,color);
+    heroSpark(x,y,unit*.16*p,shine);
+  }
+}
+function rift(t,life,color){
+  const x=midpoint,y=floorY(.48),radius=unit*Math.sin(Math.PI*life)*.91;
+  if(radius<1)return;
+  g.fillStyle='#160d36bf';g.beginPath();g.ellipse(x,y,radius,radius*.39,0,0,TAU);g.fill();
+  heroCircle(x,y,radius,.41,t*-4,color,true);
+  for(let i=0;i<4;i++){
+    const f=(t*1.5+i*.25)%1;
+    heroArc(x,y,radius*(1.38-f),radius*.49*(1.38-f),t*6+i,3,.12,i%2?color:'#d695ff');
+  }
+}
+function shieldWall(t,x,y,color){
+  heroCircle(x,foot,unit*.65,.24,t,color,false);
+  for(const side of [-1,1]){
+    const a=t*3+side*Math.PI/2;
+    const xx=x+unit*Math.cos(a)*.75,yy=y+unit*.16*Math.sin(a);
+    g.save();g.translate(xx,yy);g.rotate(.11*side);
+    g.scale(unit/48,unit/48);g.translate(-12,-12);pathShield(g);g.restore();
+    heroArc(x,y,unit*.74,unit*.65,a,1.15,.064,color);
+  }
 }

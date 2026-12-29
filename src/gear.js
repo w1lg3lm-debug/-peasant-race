@@ -77,7 +77,8 @@ function cuirass(c,key){
   gem(c,0,0,5,key===3?'#abffff':key===1?'#4ed2fe':'#fa2454');
 }
 function weaponArt(c,id,key){
-  if(key===3)return iceWeapon(c,id);
+  if(key===3)return iceWeapon(c,[0,1,2,3,4,5,0,4,5,2,3,5,0][id]);
+  if(id>=6&&key===0&&id!==12)return classWeapon(c,id);
   const p=key===0?frost:key===1?sun:scaleMail;
   const bright=key===1?'#55ecff':key===2?'#ff3e68':skills[id].color;
   // The grip sits at (0,0), the weapon points up.
@@ -95,7 +96,7 @@ function weaponArt(c,id,key){
       c.restore();
     }
     gem(c,3,-6,3,bright);
-  }else if(id===2||id===5){
+  }else if([2,5,9,11].includes(id)){
     if(key===2){
       shape(c,ink,-13,-31,-5,-25,-6,-15,0,-13,6,-15,6,-26,13,-31,10,-10,0,-6,-10,-10);
       shape(c,sun[3],-11,-27,-8,-24,-8,-13,0,-11,8,-13,8,-24,11,-27,9,-11,0,-8,-9,-11);
@@ -136,6 +137,12 @@ function weaponArt(c,id,key){
   }
 }
 function frontGear(c,id,l){
+  if(l.helm===3&&id>=6){
+    c.save();c.globalCompositeOperation='destination-out';
+    if(id===8||id===12)shape(c,'black',0,0,100,0,94,18,53,20,37,35,0,38);
+    if(id===9||id===11||id===6)shape(c,'black',40,0,105,0,99,20,49,20);
+    c.restore();
+  }
   if(l.helm===3){
     // Replace the plume, pointed hood and straw brim underneath the fur cap.
     c.save();c.globalCompositeOperation='destination-out';
@@ -152,10 +159,19 @@ function frontGear(c,id,l){
       [111,0,144,0,144,72,116,72,116,55,110,46],
       [110,3,144,3,144,63,105,63,105,44,100,39],
       [109,0,144,0,144,65,112,64,114,42,109,36],
-      [111,0,144,0,144,60,114,64,114,51,109,33]
+      [111,0,144,0,144,60,114,64,114,51,109,33],
+      [103,0,144,0,144,63,109,63,106,56,99,54,99,45,103,41],
+      [104,0,144,0,144,63,115,63,114,36,103,30],
+      [101,0,144,0,144,69,106,69,100,64,100,40,107,34],
+      [105,0,144,0,144,62,113,62,107,47,105,36],
+      [101,0,144,0,144,61,106,61,104,50],
+      [97,0,144,0,144,62,110,62,110,54,99,46,99,28],
+      [97,0,144,0,144,63,101,63,98,57,99,46,105,45]
     ];
     c.save();c.globalCompositeOperation='destination-out';shape(c,'black',...areas[id]);c.restore();
-    const [x,y,a,s]=[[104,94,2.38,1.18],[111,83,.09,1.45],[118,74,.07,1.54],[110,66,.21,1.26],[116,68,.13,1.24],[118,68,.08,1.46]][id];
+    const [x,y,a,s]=[[104,94,2.38,1.18],[111,83,.09,1.45],[118,74,.07,1.54],[110,66,.21,1.26],[116,68,.13,1.24],[118,68,.08,1.46],
+      [112,67,0,1.32],[119,67,0,1.42],[116,73,0,1.4],[118,67,.03,1.42],
+      [109,67,0,1.42],[114,66,0,1.47],[115,68,0,1.42]][id];
     c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);
     if(id===3&&l.weapon===2){
       c.rotate(.23);c.scale(-.65,1.38);
@@ -171,12 +187,14 @@ function frontGear(c,id,l){
     c.restore();
   }
   if(l.armor){
-    const [x,y,xs,ys,xe,ye]=[[82,69,51,58,98,61],[76,68,54,61,92,60],[82,71,57,65,96,66],[77,74,53,64,92,67],[87,68,61,57,103,60],[86,69,64,62,99,63]][id];
+    const [x,y,xs,ys,xe,ye]=[[82,69,51,58,98,61],[76,68,54,61,92,60],[82,71,57,65,96,66],[77,74,53,64,92,67],[87,68,61,57,103,60],[86,69,64,62,99,63],
+      [84,67,62,59,96,59],[87,65,64,57,101,58],[80,69,55,61,94,59],
+      [89,63,66,57,102,57],[73,61,49,56,89,55],[79,65,53,57,95,57],[83,79,47,56,96,59]][id];
     c.save();c.translate(x,y);c.scale(.98,.89);cuirass(c,l.armor);c.restore();
     pauldron(c,xe,ye,.71,l.armor,1);pauldron(c,xs,ys,.96,l.armor,-1);
   }
   if(l.crest!=null){
-    const [cx,cy]=[[82,69],[76,68],[82,71],[77,74],[87,68],[86,69]][id];
+    const [cx,cy]=[[82,69],[76,68],[82,71],[77,74],[87,68],[86,69],[84,67],[87,65],[80,69],[89,63],[73,61],[79,65],[35,87]][id];
     const tone=trim[l.metal]||sun[2];
     c.save();c.translate(cx,cy);c.scale(.81,.81);
     shape(c,ink,-10,-9,10,-9,10,5,0,12,-10,5);
@@ -185,11 +203,13 @@ function frontGear(c,id,l){
     stampCrest(c,l.crest,0,0,11,tone);c.restore();
   }
   if(l.helm){
-    const [x,y,k]=[[77,31,.94],[76,27,.88],[79,31,.98],[74,25,.81],[82,25,.82],[81,25,.85]][id];
+    const [x,y,k]=[[77,31,.94],[76,27,.88],[79,31,.98],[74,25,.81],[82,25,.82],[81,25,.85],[72,24,.9],[80,22,.86],[76,22,.82],
+      [79,23,.87],[70,20,.78],[70,22,.92],[68,23,.89]][id];
     c.save();c.translate(x,y);c.scale(k,l.helm===3?Math.min(k,(y-1)/26):k);helm(c,l.helm);c.restore();
   }
 }
 function extraHead(c,id,l,wave){
+  if(id>=6)return partyHead(c,id,l,wave);
   const hair=id===4?['#6c2d22','#da7927','#ffbb30','#fff48d']:['#251020','#4d2222','#7e4131','#bd7352'];
   tile(c,-15,6,30,26,6,ink);tile(c,-13,8,26,23,5,hair[1]);
   for(let j=-11;j<=11;j+=4){
@@ -220,7 +240,7 @@ function runnerGear(c,id,l,wave,cast=0){
   }
   c.save();
   c.translate(18+Math.round(wave*1.7)-cast*5,42+wave*4-cast*11);
-  const tilt=[-.95,.12,-.45,-.58,-1.06,-.32][id];
+  const tilt=[-.95,.12,-.45,-.58,-1.06,-.32,-1.24,-.9,-.51,-.42,-1.12,-.35,-1.03][id];
   c.rotate(.14+wave*.13+cast*tilt);c.scale(.56,.71+cast*.13);
   weaponArt(c,id,l.weapon);c.restore();
 }
@@ -261,7 +281,10 @@ function itemIcon(el,type,key,id){
     else c.scale(.8,.75);
     weaponArt(c,id,key);
   }else if(type==='skill'){
-    if(id===3)drawBarrel(c,0);
+    if(id>=6){
+      if(id===12){c.translate(-22,-22);c.scale(1.84,1.84);pathShield(c)}
+      else{c.rotate(.42);c.translate(0,12);weaponArt(c,id,0)}
+    }else if(id===3)drawBarrel(c,0);
     else if(id===0){shape(c,'#ffac34',-20,-18,1,-22,20,-18,16,9,0,23,-17,9);gem(c,0,-3,12,'#ff473b')}
     else if(id===4){for(const side of [-1,1]){c.save();c.rotate(side*.74);c.translate(0,13);c.scale(.75,.85);weaponArt(c,4,0);c.restore()}}
     else if(id===1){for(const x of [-12,0,12]){box(c,x-2,-13,4,34,'#80fea9');shape(c,shine,x,-23,x+7,-7,x,-11,x-7,-7)}}
@@ -357,4 +380,101 @@ function iceWeapon(c,id){
     c.restore();
   }
   gem(c,0,id===4?-21:id===5?-23:-10,4,'#28bfff');
+}
+
+// Class silhouettes remain recognizable while sprinting on a small screen.
+function partyHead(c,id,l,wave){
+  const dye=colors[l.cloth??initialColors[id]],dark=shade(dye,.46),light=shade(dye,1.34);
+  const hair=['#cdc7de','#ffedc8','#5f3029','#e75e1d','#db8757','#dbccfd','#7893b7'][id-6];
+  const lean=Math.round(2*wave);
+  tile(c,-16,6,32,25,6,ink);tile(c,-14,8,28,21,5,shade(hair,.63));
+  tile(c,-12,8,23,14,4,hair);box(c,-8,10,12,3,shade(hair,1.45));
+  if(id===6){
+    shape(c,ink,-17,27,-15,11,-4,2,12,8,17,26,4,33);
+    shape(c,dark,-15,26,-13,12,-4,4,10,9,15,25,4,31);
+    shape(c,dye,-12,19,-9,11,-3,6,8,10,5,12,-6,12);
+    box(c,-10,24,17,2,light);
+  }
+  if(id===7||id===9||id===11){
+    for(let i=0;i<6;i++)for(const side of [-1,1]){
+      const x=side*(11+Math.cos(i)*2)+i*wave*.65;
+      const y=13+i*(id===11?2:4);
+      tile(c,x-4,y,9,8,2,ink);tile(c,x-3,y+1,7,6,1,hair);
+      box(c,x-2,y+2,4,2,shade(hair,1.45));
+    }
+    box(c,-13,14,26,3,sun[2]);gem(c,0,15,3,id===9?'#79f979':'#ffe77c');
+    if(!l.helm&&id!==7)for(const d of [-1,1]){
+      c.save();c.scale(d,1);
+      const horn=id===9?'#e7a14c':'#9772af';
+      shape(c,ink,4,10,13,6,15,0,21,4,19,12,8,17);
+      shape(c,horn,6,11,15,7,16,3,19,5,17,11,8,15);
+      if(id===9)shape(c,horn,12,11,9,2,15,8,23,5,18,12);
+      c.restore();
+    }
+  }
+  if(id===8&&!l.helm){
+    tile(c,-18,4,33,14,4,ink);tile(c,-16,6,29,10,3,dye);
+    box(c,-13,7,17,3,light);box(c,-13,15,27,2,sun[2]);
+    shape(c,ink,7,15,-9,0,-22,4,-28,14+lean,-13,8);
+    shape(c,sun[3],6,13,-10,2,-21,6,-25,11+lean,-13,6);
+  }
+  if(id===10){
+    box(c,-14,14,28,5,ink);box(c,-14,15,28,3,'#ec2f35');
+    for(const dy of [0,6])shape(c,'#d3213d',-9,15,-18,18+dy,-29,15+dy+lean,-19,23+dy,-8,18);
+    for(let i=-2;i<=2;i++)tile(c,i*5-2,26-Math.abs(i),5,5,1,'#441e16');
+  }
+  if(id===12){
+    box(c,-14,19,28,4,ink);box(c,-14,19,28,2,frost[3]);
+    box(c,-3,8,6,19,frost[1]);box(c,-2,8,2,17,frost[3]);
+    if(!l.helm){
+      shape(c,ink,5,11,-3,2,-15,0,-23,10,-22,17+lean,-12,9);
+      shape(c,dye,3,9,-4,4,-14,2,-21,10,-21,14+lean,-12,7);
+      box(c,-13,4,7,2,light);
+    }
+  }
+}
+function classWeapon(c,id){
+  const color=skills[id].color;
+  box(c,-2,-23,5,31,ink);box(c,-1,-21,3,28,'#985533');box(c,0,-20,1,26,sun[3]);
+  if(id===6){
+    shape(c,ink,-5,-6,-5,-17,0,-31,5,-17,5,-6);
+    shape(c,frost[3],-3,-7,-3,-17,0,-27,3,-17,3,-7);
+    shape(c,'white',0,-27,3,-17,3,-7,0,-8);
+    box(c,-8,-8,16,3,sun[2]);gem(c,0,-6,3,color);
+  }else if(id===7){
+    for(let i=0;i<10;i++){
+      c.save();c.translate(0,-21);c.rotate(i*TAU/10);
+      shape(c,sun[2],-4,-6,0,-14,4,-6);c.restore();
+    }
+    tile(c,-8,-29,16,16,3,sun[3]);gem(c,0,-21,7,'#fff6b8');
+  }else if(id===8){
+    tile(c,-10,-21,21,18,5,ink);tile(c,-8,-20,17,15,4,'#e18933');
+    tile(c,-5,-17,11,10,3,sun[3]);tile(c,-3,-16,7,7,2,ink);
+    box(c,-4,-31,9,6,sun[2]);
+    for(const x of [-2,0,2])box(c,x,-27,1,19,shine);
+  }else if(id===9){
+    for(const d of [-1,1]){
+      c.save();c.scale(d,1);
+      shape(c,'#70b530',1,-18,3,-27,12,-29,8,-20);
+      shape(c,'#c7fd5e',2,-18,10,-28,8,-21);c.restore();
+    }
+    gem(c,0,-24,7,color);
+  }else if(id===10){
+    box(c,-2,-32,5,47,ink);box(c,-1,-31,3,45,'#e79732');
+    for(let i=-30;i<14;i+=8)box(c,-2,i,5,2,shine);
+    box(c,-2,-24,5,6,'#ef4236');
+  }else{
+    for(const d of [-1,1]){
+      c.save();c.scale(d,1);
+      shape(c,ink,0,-7,13,-22,8,-33,6,-23,0,-18);
+      shape(c,'#9260b4',0,-10,10,-22,8,-28,8,-20,0,-17);c.restore();
+    }
+    gem(c,0,-21,8,'#baff46');box(c,-1,-26,2,10,ink);
+  }
+}
+function pathShield(c){
+  shape(c,ink,0,4,12,0,24,4,22,16,12,24,2,16);
+  shape(c,'#8bdcff',2,5,12,2,22,5,20,15,12,22,4,15);
+  shape(c,'#2957b6',5,7,12,4,19,7,18,14,12,19,6,14);
+  gem(c,12,11,5,'#fff28d');
 }

@@ -19,7 +19,7 @@ const tier=n=>milestones.filter(target=>n>=target).length;
 const fmt=n=>Math.floor(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 function epithet(track,i,id){
   const n=rewards[track].names[i];
-  return Array.isArray(n)?n[[1,4,5].includes(id)?1:0]:n;
+  return Array.isArray(n)?n[[1,4,5,6,7,9].includes(id)?1:0]:n;
 }
 function migrate(saved){
   const prior=saved?.looks||[];

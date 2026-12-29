@@ -237,13 +237,13 @@ function drawBattle(r){
     g.restore();
   }
 }
-const locations=['Магический сад','Горящая площадь','Путь к замку'];
+const locations=['Магический сад','Горящая площадь','Крепостной мост'];
 function prepareHUD(r){
   itemIcon($('special').querySelector('canvas'),'skill',0,r.id);
   itemIcon($('swing').querySelector('canvas'),'weapon',r.look.weapon,r.id);
   $('special').querySelector('span').textContent=skills[r.id].name;
   $('special').title='Заряд за '+ULT_KILLS+' побед. '+skills[r.id].hint;
-  $('swing').title=kits.weapon[r.look.weapon].hint;
+  $('swing').title=gearHint('weapon',r.look.weapon,r.id);
 }
 function combatHUD(r){
   const prev=r.previous,zone=zoneAt(r.m);

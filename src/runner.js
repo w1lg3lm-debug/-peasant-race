@@ -96,12 +96,13 @@ class Race extends Combat{
     }
   }
   hit(){
-    if(this.hurt>0||this.caught||this.charging||this.ghost)return;
+    if(this.hurt>0||this.caught||this.charging||this.ghost||this.guarded)return;
     if(this.shield){
       this.shield=false;this.hurt=.9;this.bannerTime=1.25;this.banner='Щит принял удар!';
       this.burst('shield');sfx('slide');return;
     }
     this.combo=0;this.hearts--;this.hurt=this.difficulty===2?.47:.74;this.flash=.38;
+    if(this.id===4){this.rage=3;this.banner='Ярость!';this.bannerTime=1;this.cool*=.5}
     this.burst('damage');
     sfx(this.hearts?'hit':'end');
     if(!this.hearts){this.caught=.001;state='caught'}
@@ -156,8 +157,8 @@ class Race extends Combat{
     }
     for(const coin of this.items){
       const d=coin.m-this.m;
-      if(!coin.done&&Math.abs(d)<.83&&(this.ghost||this.look.helm===3||Math.abs(coin.lane-this.lane)<.48&&Math.abs(this.z-(coin.high?.64:0))<.8)){
-        this.pickup(coin);this.reward(1);sfx('coin');this.burst('coin');
+      if(!coin.done&&Math.abs(d)<.83&&(this.ghost||this.singing||this.look.helm===3||Math.abs(coin.lane-this.lane)<(this.id===9?1.1:.48)&&Math.abs(this.z-(coin.high?.64:0))<.8)){
+        this.gather(coin);sfx('coin');this.burst('coin');
       }
     }
     for(const p of this.particles){p.age+=dt;p.dx+=p.vx*dt;p.y+=p.vy*dt;p.vy-=dt*5}
@@ -192,8 +193,8 @@ class Race extends Combat{
     }
     const incoming=this.orbs.find(o=>!o.gone&&o.lane===this.target);
     if(incoming?.kind==='arrow'&&this.look.armor!==3)hint=coarse?'Стрела! Ударь или пригнись!':'Стрела!  F  или  ↓';
-    if(incoming?.kind==='magic'&&!this.fireproof)hint=coarse?'Шар! Ударь или прыгай!':'Шар!  F  или  ↑';
-    if(this.caught||this.charging||this.ghost)hint='';
+    if(incoming?.kind==='magic'&&this.id!==5&&!this.fireproof)hint=coarse?'Шар! Ударь или прыгай!':'Шар!  F  или  ↑';
+    if(this.caught||this.charging||this.ghost||this.guarded)hint='';
     checkpoint();combatHUD(this);
     if(prev.hint!==hint){
       $('notice').textContent=hint;$('notice').hidden=!hint;prev.hint=hint;

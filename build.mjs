@@ -2,7 +2,7 @@
 import { readFileSync as file, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-const target=resolve(process.argv[2]||'peasant-race.html');
+const target=resolve(process.argv[2]||'path-to-castle.html');
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const read=path=>file(path,'utf8');
 let html=read('index.html').replace(/\?v=\d+(?=")/g,'').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')

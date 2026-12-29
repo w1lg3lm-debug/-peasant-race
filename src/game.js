@@ -6,7 +6,14 @@ const names=[
   ['Мерлин','Теодор','Арчи','Зорин','Геральд','Феликс','Морган','Мартин'],
   ['Прошка','Фома','Кузьма','Емеля','Егор','Федот','Тихон','Лука'],
   ['Ингрид','Хельга','Астрид','Сигрид','Ида','Эльза','Хильда','Руна'],
-  ['Мира','Селена','Амира','Ева','Лейла','Адель','Лилит','Зара']
+  ['Мира','Селена','Амира','Ева','Лейла','Адель','Лилит','Зара'],
+  ['Ника','Кира','Виола','Лиса','Сильва','Марго'],
+  ['Злата','Аврора','Лада','Рада','Агата','Лея'],
+  ['Люсьен','Арно','Тео','Финн','Томас','Мило'],
+  ['Ивена','Ольха','Рябина','Вилья','Элла','Зоря'],
+  ['Рэн','Тэн','Вэй','Кай','Юн','Жэнь'],
+  ['Морвен','Корвин','Эш','Грим','Ноэль','Северин'],
+  ['Бран','Бруно','Гранит','Олаф','Рудольф','Борин']
 ];
 let user=migrate();
 try{user=migrate(JSON.parse(localStorage.getItem(storageKey)))}catch{}
@@ -67,7 +74,8 @@ function selectHero(id,animate=true){
   user.id=id;
   $('name').value=look().name;
   $('role').textContent=roles[user.id];
-  $('dots').innerHTML=roster.map(i=>'<button data-act="hero'+i+'" aria-label="'+roles[i]+'" aria-pressed="'+(i===user.id)+'"></button>').join('');
+  $('position').textContent=(roster.indexOf(id)+1)+' / '+roster.length;
+  $('classBanner').title=traits[id][0]+' · '+traits[id][1];
   if($('portraits').naturalWidth) portrait($('hero'),user.id,look());
   if(animate){
     $('hero').classList.remove('pop');void $('hero').offsetWidth;$('hero').classList.add('pop');
@@ -99,6 +107,39 @@ function dialog(type,title,content,options){
   $('veil').scrollTop=0;
   $('buttons').firstElementChild.focus({preventScroll:true});
 }
+let candidate;
+function classPicker(){
+  const cards=roster.map(id=>'<button data-act="pick" data-id="'+id+'">'+
+    '<canvas width="164" height="164"></canvas><span>'+roles[id]+'</span></button>').join('');
+  dialog('classes','Выбор класса',
+    '<div class="party">'+cards+'<button data-act="roll"><i>'+svg('d20')+'</i><span>Случайный</span></button></div>'+
+    '<div class="dossier" aria-live="polite"><canvas width="176" height="176" id="classPreview"></canvas>'+
+    '<div><small>Особенность</small><b id="trait"></b><p id="traitText"></p></div>'+
+    '<div><small>Ульта за 10 побед</small><b id="ability"></b><p id="abilityText"></p></div></div>',
+    [['choose','Выбрать']]);
+  for(const btn of document.querySelectorAll('.party [data-id]')){
+    const id=+btn.dataset.id;
+    portrait(btn.querySelector('canvas'),id,user.looks[id]);
+  }
+  inspectClass(user.id);
+}
+function inspectClass(id){
+  candidate=id;
+  for(const btn of document.querySelectorAll('.party [data-id]')){
+    btn.setAttribute('aria-pressed',String(+btn.dataset.id===id));
+  }
+  portrait($('classPreview'),id,user.looks[id]);
+  $('trait').textContent=traits[id][0];$('traitText').textContent=traits[id][1];
+  $('ability').textContent=skills[id].name;$('abilityText').textContent=skills[id].hint;
+  action('choose').textContent='Выбрать · '+roles[id];
+}
+function gearHint(part,i,id){
+  const hint=kits[part][i].hint;
+  if(part!=='weapon')return hint;
+  if(id===1)return hint.replace(/(\d+) м/,(_,d)=>(+d+4)+' м');
+  if(id===12&&i!==1)return hint+' Разбивает ящики.';
+  return hint;
+}
 function styleHero(){
   draft={...look()};
   const group=(title,key,list,labels)=>{
@@ -111,7 +152,7 @@ function styleHero(){
     }).join('')+'</div></div>';
   };
   const sets=Object.keys(kits).map((part,k)=>'<div class="kit"><strong>'+['Шлем','Доспехи','Оружие'][k]+'</strong><div class="choices">'+
-    kits[part].map((item,i)=>'<button data-act="dye" data-part="'+part+'" data-idx="'+i+'" title="'+item.hint+'"><canvas width="56" height="56"></canvas>'+gearName(part,i,user.id)+'</button>').join('')+
+    kits[part].map((item,i)=>'<button data-act="dye" data-part="'+part+'" data-idx="'+i+'" title="'+gearHint(part,i,user.id)+'"><canvas width="56" height="56"></canvas>'+gearName(part,i,user.id)+'</button>').join('')+
     '</div><div class="perk" id="perk-'+part+'"></div></div>').join('');
   const swatches=group(user.id===3?'Шарф':'Плащ','cloth',colors,['Алый','Оранжевый','Изумрудный','Бирюзовый','Синий','Фиолетовый','Розовый'])+
     group('Отделка','metal',trim,['Золото','Серебро','Медь','Мята','Сирень'])+
@@ -151,6 +192,7 @@ function help(){
   ];
   dialog('help','Как играть',lines.map(([id,text,key,touch])=>
     '<div class="helpLine"><canvas width="70" height="62" id="guide-'+id+'"></canvas><div><b>'+(coarse?touch:key)+'</b><br>'+text+'</div></div>').join('')+
+    '<p><b>'+roles[user.id]+' · '+traits[user.id][0]+'</b><br>'+traits[user.id][1]+'</p>'+
     '<p><b>'+(coarse?'Умение':'E')+' · '+skills[user.id].name+'</b><br>Победи 10 врагов за забег, чтобы зарядить умение. '+skills[user.id].hint+'</p>'+
     '<p>Под стрелой делай подкат, огненный шар перепрыгивай. Оба снаряда можно сбить оружием. С красной полосы уходи до удара дракона. За каждые 50 монет получишь щит.</p>'+
     '<p>'+(coarse?'Управляй свайпами в любой части экрана.':'Также работают WASD. Пауза — Esc.')+'</p>',[['close','Понятно']]);
@@ -230,8 +272,11 @@ function handle(button){
   const key=button.dataset.act;
   enableAudio();
   if(!['play','retry','sound','music','strike','skill'].includes(key))sfx('switch');
-  if(key.startsWith('hero'))return selectHero(+key.slice(-1));
   switch(key){
+    case 'classes':return classPicker();
+    case 'pick':return inspectClass(+button.dataset.id);
+    case 'roll':return inspectClass(roster[(roster.indexOf(candidate)+1+Math.floor(Math.random()*(roster.length-1)))%roster.length]);
+    case 'choose':hideDialog();return selectHero(candidate);
     case 'prev':return selectHero(roster[(roster.indexOf(user.id)+roster.length-1)%roster.length]);
     case 'next':return selectHero(roster[(roster.indexOf(user.id)+1)%roster.length]);
     case 'track':trackKey=button.dataset.key;return rewardScreen();
@@ -270,6 +315,9 @@ window.addEventListener('keydown',ev=>{
     return;
   }
   if(modal){
+    if(modal==='classes'&&['ArrowLeft','ArrowRight'].includes(k)){
+      ev.preventDefault();inspectClass(roster[(roster.indexOf(candidate)+(k==='ArrowLeft'?-1:1)+roster.length)%roster.length]);return;
+    }
     if(k==='Escape'||(k==='KeyP'&&modal==='pause')){
       ev.preventDefault();if(!ev.repeat)closeDialog();
     }
@@ -328,7 +376,7 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 async function boot(){
-  await Promise.all(['portraits','company','city','garden','square',user.festive?'winter':'valley'].map(id=>{
+  await Promise.all(['portraits','company','guild','order','citadel','city','garden','square',user.festive?'winter':'valley'].map(id=>{
     const img=$(id);
     if(img.complete)return;
     return new Promise(resolve=>img.onload=img.onerror=resolve);

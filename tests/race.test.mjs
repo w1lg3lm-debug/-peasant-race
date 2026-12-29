@@ -211,3 +211,56 @@ test('gift wrapping preserves coin value and works for both pickups and arrow vo
   assert.equal(winter.presents,1+wrapped);assert.equal(summer.presents,0);
   assert.equal(winter.coins,summer.coins);
 });
+
+test('thirteen heroes keep gear, charge limits and all three difficulty modes',()=>{
+  const data=runInNewContext(code+'\n;({roles,roster,traits,skills,kits,gearName})');
+  assert.equal(new Set(data.roster).size,13);assert.equal(data.roles[3],'Крестьянин');
+  assert.equal(data.skills[3].name,'Бочка');
+  for(const id of data.roster){
+    assert.ok(data.traits[id][0]&&data.skills[id].name);
+    for(const slot of Object.keys(data.kits))for(let i=0;i<4;i++)assert.ok(data.gearName(slot,i,id));
+    for(let i=0;i<3;i++){
+      const r=race(12,id,{},i);
+      r.rows=[];r.items=[];r.next=100;
+      r.charge=9;r.input('skill');assert.equal(r.power,0);
+      r.charge=10;r.input('skill');assert.ok(r.power>0);assert.equal(r.charge,0);
+      r.input('strike');r.step(.2);assert.ok(Number.isFinite(r.speed));
+    }
+  }
+});
+test('existing heroes gain individual passive traits without losing the peasant barrel',()=>{
+  const [paladin,ranger,wizard,farmer,barbarian,sorcerer]=Array.from({length:6},(_,id)=>race(1,id));
+  for(let i=0;i<5;i++)paladin.damageEnemy({hp:1,zone:0,lane:0},1);
+  assert.equal(paladin.shield,true);
+  assert.equal(ranger.weapon.range,21);assert.equal(wizard.weapon.range,17);
+  const foe=wizard.encounter(510,[['rogue',0]],1).enemies[0];
+  wizard.damageEnemy(foe,12);assert.ok(foe.ice>0&&foe.cast);
+  for(let i=0;i<3;i++)farmer.gather({});
+  assert.equal(farmer.coins,4);farmer.charge=10;farmer.skill();assert.equal(farmer.barrel.end,55);
+  barbarian.hit();barbarian.strike();assert.equal(barbarian.cool,barbarian.swingTime/2);
+  sorcerer.orbs=[{m:.2,lane:0,speed:1,kind:'magic'}];sorcerer.step(.01);
+  assert.equal(sorcerer.coins,3);assert.equal(sorcerer.hearts,3);
+});
+test('rogue throws two distinct volleys, monk repeats punches, cleric heals and bard draws coins',()=>{
+  const [rogue,cleric,bard,monk]=[6,7,8,10].map(id=>race(2,id));
+  for(const r of [rogue,monk]){
+    r.m=510;r.next=700;r.rows=[];r.items=[];
+    const foe=r.encounter(521,[['raider',1]],0).enemies[0];
+    r.charge=10;r.skill();r.step(.05);assert.equal(foe.hp,1);
+    r.step(.21);assert.equal(foe.dead,true);assert.equal(r.kills,1);
+  }
+  cleric.hearts=1;cleric.reward(50);assert.equal(cleric.hearts,2);
+  cleric.charge=10;cleric.skill();cleric.hit();assert.equal(cleric.hearts,3);assert.ok(cleric.shield);
+  bard.charge=10;bard.skill();bard.items=[{m:1,lane:-1,gift:true}];bard.step(.03);
+  assert.equal(bard.coins,3);assert.equal(bard.presents,1);
+});
+test('druid, warlock and fighter clear different obstacles',()=>{
+  for(const id of [9,11,12]){
+    const r=race(7,id);r.rows=[];r.next=100;
+    const row=r.row(10,['arch','crate','fence'],1,'choose');
+    if(id===12){r.strike();assert.equal(row.types[1],'')}
+    r.charge=10;r.skill();r.step(.02);
+    assert.deepEqual(row.types,id===9?['arch','','']:id===11?['','','']:['arch','','fence']);
+    if(id===12){r.hit();assert.equal(r.hearts,3)}
+  }
+});

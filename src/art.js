@@ -23,6 +23,7 @@ const icons = {
   coin:'<path fill="#ee8227" d="M7 1H17V3H20V6H23V18H20V21H17V23H7V21H4V18H1V6H4V3H7Z"/><path fill="#ffdc3c" d="M7 1H17V3H20V6H22V16H19V19H16V21H7V19H4V16H2V6H4V3H7Z"/><path fill="#e88a27" d="M10 5H14V8H16V15H14V18H10V15H8V8H10Z"/><path fill="#fffbb3" d="M7 2H16V4H8V6H5V11H3V6H5V4H7ZM10 8H12V15H10Z"/>',
   heart:'<path fill="#8d2943" d="M3 2H9V4H11V6H13V4H15V2H21V4H24V12H22V15H19V18H16V21H14V23H10V21H8V18H5V15H2V12H0V4H3Z"/><path fill="#ff4356" d="M3 2H9V4H11V6H13V4H15V2H21V4H23V11H20V14H17V17H14V20H10V18H8V15H5V12H2V11H1V4H3Z"/><path fill="#ffb28c" d="M4 4H8V7H5V10H3V6H4Z"/>'
 };
+icons.d20='<g fill="#4a2464" stroke="#ffe190" stroke-width="1.25" stroke-linejoin="round"><path d="M12 1L22 6V18L12 23L2 18V6Z"/><path fill="#8f4eab" d="M12 1L6 8L2 18L12 16L22 18L18 8Z"/><path fill="#ffcd69" d="M6 8H18L12 16Z"/><path d="M2 6L6 8M18 8L22 6M12 16V23"/></g>';
 icons.right='<g transform="translate(24 0) scale(-1 1)">'+icons.left+'</g>';
 const svg = key => '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">'+icons[key]+'</svg>';
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=svg(i.dataset.icon));
@@ -30,6 +31,9 @@ document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=svg(i.dataset.i
 // Hand-lettered logo. Each row is a bit mask, the relief is painted in passes.
 function drawLogo(){
   const font={
+    П:[127,127,99,99,99,99,99,99,99,99],
+    У:[99,99,99,99,99,127,63,3,127,126],
+    М:[99,119,127,127,107,99,99,99,99,99],
     С:[62,127,99,96,96,96,96,99,127,62],
     Т:[127,127,28,28,28,28,28,28,28,28],
     Ь:[96,96,96,96,126,127,99,99,127,126],
@@ -48,7 +52,7 @@ function drawLogo(){
     Г:[127,127,96,96,96,96,96,96,96,96]
   };
   let x=5, points=[];
-  for(const letter of 'КРЕСТЬЯНСКИЙ ЗАБЕГ'){
+  for(const letter of 'ПУТЬ К ЗАМКУ'){
     if(letter===' '){x+=7; continue}
     const width=letter==='Д'?9:7;
     font[letter].forEach((row,y)=>{
@@ -113,9 +117,6 @@ function drawDais(){
 const colors=['#ed233b','#ec7e18','#28ae6d','#19c5da','#345bf1','#a456ed','#f969aa'];
 const trim=['#ffbf35','#c2e1ff','#f5804e','#85ffd9','#dfa0ff'];
 const auras=['#554460','#ffca49','#9dff78','#5ce8ff','#cb8aff','#ff6071'];
-const roles=['Рыцарь','Лучница','Маг','Крестьянин','Воительница','Чародейка'];
-const roster=[3,0,1,2,4,5];
-const initialColors=[0,2,4,1,3,5];
 function rgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
 function tint(h,s){
   return rgb(h).map(v=>Math.round(s>1?v+(255-v)*Math.min(s-1,1):v*s));
@@ -129,19 +130,30 @@ function portrait(el,id,look){
 }
 function paintPortrait(el,id,look){
   const c=el.getContext('2d',{willReadFrequently:true});
-  const w=el.width,src=$(id<3?'portraits':'company'),cell=src.naturalWidth/3;
+  const w=el.width,src=$(id<3?'portraits':id<6?'company':id<9?'guild':'order');
+  // Pixel coordinates leave neighbouring heroes out, even with wide capes.
+  const cells=[
+    [0,0,724,724],[724,0,724,724],[1448,0,724,724],
+    [0,0,676,724],[694,0,754,724],[1448,0,724,724],
+    [0,0,675,724],[683,0,725,724],[1448,0,724,724],
+    [0,0,627,619],[627,0,627,619],[0,621,609,633],[610,621,644,633]
+  ];
+  const [x,y,sw,sh]=cells[id];
   c.clearRect(0,0,w,w);
-  const left=id===4?694:(id%3)*cell;
-  const span=id===3?676:id===4?754:cell;
-  c.drawImage(src,left,0,span,src.naturalHeight,0,0,w*span/cell,w);
+  c.drawImage(src,x,y,sw,sh,0,0,w*sw/sh,w);
   if(look.cloth===initialColors[id] && look.metal===0)return;
   const pixels=c.getImageData(0,0,w,w), d=pixels.data;
   for(let i=0;i<d.length;i+=4){
     const r=d[i],g=d[i+1],b=d[i+2];
     if(d[i+3]<25)continue;
-    const cloth=id===3?r>g*1.94&&r>b*1.75&&g>b*.91&&((i/4%w)<w*.36||i/4/w<w*.49&&i/4/w>w*.367&&i/4%w<w*.62):
+    const u=i/4%w/w,v=i/4/w/w;
+    const cloth=id===6||id===11?r>g*1.35&&b>g*1.28&&b>r*.7&&(u<.44||v>.34||id===6):
+      id===7||id===12?b>r*1.45&&b>g*1.3:id===8?r>g*1.9&&r>b*1.75&&g<b*1.2:
+      id===9?g>r*1.07&&g>b*1.55:id===10?r>g*1.34&&g>b*2.7&&v>.28&&u>.2&&u<.75:
+      id===3?r>g*1.94&&r>b*1.75&&g>b*.91&&((i/4%w)<w*.36||i/4/w<w*.49&&i/4/w>w*.367&&i/4%w<w*.62):
       id===4?g>r*1.55&&b>r*1.45:id===5?r>g*1.55&&b>r*1.07:id===0?r>g*1.6&&r>b*1.3&&g<b+14:id===1?g>r*1.25&&g>b*1.18:b>g*1.5&&b>r*1.6;
-    const gold=r>g*1.01 && g>b*1.65 && g>r*.57 && r>120 && g>85;
+    const exposed=id>=6&&((v<.35&&u>.32&&u<.74&&g<r*.8)||(v>.4&&v<.68&&(u>.72||u<.45)&&g<r*.79));
+    const gold=!exposed&&r>g*1.01&&g>b*1.65&&g>r*.57&&r>120&&g>85;
     let color;
     if(cloth && look.cloth!==initialColors[id]) color=tint(colors[look.cloth],Math.min(1.7,(Math.max(r,g,b)+Math.min(r,g,b)*.6)/(id===1||id===4?156:235)));
     else if(gold && look.metal)color=tint(trim[look.metal],(r+g+b*.65)/430);

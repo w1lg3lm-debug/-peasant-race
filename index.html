@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#201332">
-  <title>Крестьянский забег</title>
+  <title>Путь к замку</title>
   <meta name="description" content="Выбери героя и убеги от дракона через магический сад и горящую площадь к замку. Бесплатная игра в браузере для компьютера и телефона.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
   <audio id="theme" src="assets/run.mp3" preload="auto" loop></audio>
@@ -20,23 +20,28 @@
       <source media="(max-aspect-ratio:9/10)" srcset="assets/phone.webp">
       <img id="valley" alt="" src="assets/valley.webp" hidden fetchpriority="low">
     </picture>
+    <img id="citadel" alt="" src="assets/citadel.webp" hidden>
+    <img id="guild" alt="" src="assets/guild.webp" hidden>
+    <img id="order" alt="" src="assets/order.webp" hidden>
     <img id="company" alt="" src="assets/company.webp" hidden>
     <img id="portraits" alt="" src="assets/heroes.webp" hidden>
     <img id="garden" alt="" src="assets/garden.webp" hidden>
-    <img id="square" alt="" src="assets/square.webp" hidden>
+    <img id="square" alt="" src="assets/plaza.webp" hidden>
     <img id="city" alt="" src="assets/city.webp" hidden>
-    <canvas id="world" aria-label="Забег по крепостному мосту" hidden></canvas>
+    <canvas id="world" aria-label="Путь к замку через магический сад и горящую площадь" hidden></canvas>
     <section id="home" aria-label="Выбор героя">
       <canvas id="sparks"></canvas>
-      <h1 aria-label="Крестьянский забег"><canvas id="logo"></canvas></h1>
+      <h1 aria-label="Путь к замку"><canvas id="logo"></canvas></h1>
       <div id="showcase">
         <canvas id="dais" width="172" height="46"></canvas>
         <canvas id="hero" width="360" height="360"></canvas>
         <button class="arrow prev" aria-label="Предыдущий герой" data-act="prev"><i data-icon="left"></i></button>
         <button class="arrow next" aria-label="Следующий герой" data-act="next"><i data-icon="right"></i></button>
         <button id="nickname" data-act="rewards" hidden></button>
-        <div id="classBanner"><span id="role" aria-live="polite">Рыцарь</span></div>
-        <div id="dots"></div>
+        <button id="classBanner" data-act="classes" aria-haspopup="dialog">
+          <span id="role" aria-live="polite">Крестьянин</span>
+          <span id="allClasses">Все классы <span id="position"></span><i></i></span>
+        </button>
       </div>
       <div class="setup">
         <div class="fields">
@@ -105,14 +110,14 @@
     </div>
     <div id="loading">Загрузка…</div>
   </main>
-  <script src="src/art.js?v=3"></script>
-  <script src="src/combat.js?v=3"></script>
-  <script src="src/runner.js?v=3"></script>
-  <script src="src/road.js?v=3"></script>
-  <script src="src/gear.js?v=3"></script>
-  <script src="src/battle-art.js?v=3"></script>
-  <script src="src/rewards.js?v=3"></script>
-  <script src="src/hero-fx.js?v=3"></script>
-  <script src="src/game.js?v=3"></script>
+  <script src="src/art.js?v=4"></script>
+  <script src="src/combat.js?v=4"></script>
+  <script src="src/runner.js?v=4"></script>
+  <script src="src/road.js?v=4"></script>
+  <script src="src/gear.js?v=4"></script>
+  <script src="src/battle-art.js?v=4"></script>
+  <script src="src/rewards.js?v=4"></script>
+  <script src="src/hero-fx.js?v=4"></script>
+  <script src="src/game.js?v=4"></script>
 </body>
 </html>

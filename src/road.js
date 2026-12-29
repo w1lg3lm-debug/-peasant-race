@@ -22,9 +22,9 @@ function distantLayer(index){
   if(bg[index]&&bg[index].image===loaded)return bg[index].layer;
   const el=canvas(W+48,H+12),c=el.getContext('2d');
   const width=Math.max(W+48,H*1.2);
-  const height=Math.max(H*(index===2?.76:.665)+14,Math.min(width*.5625,H*(index===0?.81:index===1?.715:.85)));
+  const height=Math.max(H*(index===2&&W<H*.9?1.12:index===2?.76:.665)+14,Math.min(width*.5625,H*(index===0?.81:index===1?.715:.85)));
   const bottom=horizon+(foot-horizon)*.105+6;
-  const top=bottom-height*[.57,.62,.46][index];
+  const top=index===2&&W<H*.9?0:Math.min(0,bottom-height*[.55,.62,.395][index]);
   c.fillStyle=land.haze;c.fillRect(0,0,el.width,el.height);
   if(loaded)c.drawImage(loaded,(el.width-width)/2,top,width,height);
   const grd=c.createLinearGradient(0,.41*H,0,Math.min(.69*H,top+height-2));
@@ -33,17 +33,53 @@ function distantLayer(index){
   bg[index]={image:loaded,layer:el};
   return el;
 }
+// A single rocky escarpment joins the fortress to the valley beneath the bridge.
+const cliff=sceneSprite(384,146,c=>{
+  for(const side of [-1,1]){
+    c.save();c.translate(192,0);c.scale(side,1);
+    shape(c,'#2c2342',-1,0,133,0,142,24,170,41,192,103,192,146,-1,146);
+    for(let i=0;i<17;i++){
+      const x=i*10-3,y=Math.max(0,(i-11)*8);
+      const h=32+(i*19)%46;
+      const stone=['#524363','#65506c','#443957'][i%3];
+      shape(c,stone,x,y,x+13,y,x+9,y+h*.75,x+5,y+h,x,y+h*.72);
+      box(c,x+3,y,3,h*.52,'#80627c');box(c,x+6,y,3,h*.3,'#ac817d');
+      for(let j=0;j<4;j++){
+        const sx=x+j*3,sy=y+Math.floor(Math.sin(i*18+j)*4);
+        tile(c,sx,sy,7,9,2,'#303346');box(c,sx+2,sy+1,4,4,'#59633f');
+      }
+    }
+    c.restore();
+  }
+  c.globalCompositeOperation='destination-in';
+  const fade=c.createLinearGradient(0,0,0,146);
+  fade.addColorStop(0,'#000');fade.addColorStop(.21,'#000');fade.addColorStop(1,'#0000');
+  c.fillStyle=fade;c.fillRect(0,0,384,146);
+});
 function landscape(r){
   const zone=zoneAt(r.m);
   const slide=reduceMotion?0:r.follow*8+Math.sin(r.m*.013)*4;
   const progress=clamp((r.m%250-218)/32,0,1);
   const dissolve=progress*progress*(3-2*progress);
   const x=-24-Math.round(slide);
-  g.drawImage(distantLayer(zone),x,-6);
+  const offset=i=>i===2&&W<H*.9?-24:x;
+  g.drawImage(distantLayer(zone),offset(zone),-6);
   if(progress>0){
     g.globalAlpha=dissolve;
-    g.drawImage(distantLayer((zone+1)%3),x,-6);
+    g.drawImage(distantLayer((zone+1)%3),offset((zone+1)%3),-6);
     g.globalAlpha=1;
+  }
+  // The destination is independent of the scrolling and cross-fading scenery.
+  const castle=$('citadel');
+  if(castle.naturalWidth){
+    const base=floorY(.105);
+    const h=Math.min(H*(W<H*.9?.234:.322),W*.51);
+    const w=h*castle.naturalWidth/castle.naturalHeight;
+    g.drawImage(cliff,midpoint-w*.595,base-h*.018,w*1.19,w*.45);
+    g.save();g.imageSmoothingEnabled=true;
+    g.drawImage(castle,midpoint-w*.5,base-h*.914,w,h);
+    g.restore();
+    glow(g,midpoint,base-h*.088,h*(.12+.012*Math.sin(r.time*2)),'#ffb643');
   }
   // Objects outside the parapet have their own vanishing points and drift.
   for(let i=8;i>=-1;i--){

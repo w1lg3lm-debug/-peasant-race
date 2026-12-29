@@ -55,3 +55,14 @@ test('the holiday title unlocks once across multiple runs and survives a reload'
   assert.equal(migrate(account).looks[0].title,'winter');
   assert.equal(migrate(account).presents,12);
 });
+test('a saved six-member party expands without changing names, equipment or currency',()=>{
+  const util=runInNewContext(['combat','rewards'].map(name=>readFileSync(new URL('../src/'+name+'.js',import.meta.url),'utf8')).join('\n')+'\n;({migrate,epithet})',
+    {names:Array.from({length:13},(_,i)=>['hero'+i]),trim:[],auras:[]});
+  const old=Array.from({length:6},(_,i)=>({name:'saved'+i,crest:i%4,weapon:3,cloth:i}));
+  const next=util.migrate({id:3,looks:old,money:52,metres:504,bests:[0,158,236]});
+  assert.equal(next.looks.length,13);assert.equal(next.id,3);
+  assert.equal(next.looks[3].name,'saved3');assert.equal(next.looks[5].weapon,3);
+  assert.equal(next.looks[12].name,'hero12');assert.equal(next.money,52);
+  assert.deepEqual([...next.bests],[0,158,236]);
+  assert.equal(util.epithet('metres',0,9),'Быстроногая');
+});
