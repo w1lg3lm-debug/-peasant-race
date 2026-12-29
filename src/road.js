@@ -172,7 +172,7 @@ function road(r){
   const shade=g.createLinearGradient(0,base,0,H);
   shade.addColorStop(0,'#fed4ad80');shade.addColorStop(.33,'#61426815');shade.addColorStop(1,'#25163780');
   trapezoid(-1.5,1.5,.105,1.7,shade);
-  if(r.attack){
+  if(r.attack&&!r.freezing){
     const burn=r.attack.checked;
     const t=(r.attack.m-r.m)/r.speed;
     const intensity=burn?.87:.3+.18*Math.cos(21*r.time);
@@ -238,6 +238,7 @@ function drawRunner(r){
     g.globalAlpha=1;
   }
   g.save();
+  if(r.ghost)g.globalAlpha=.52;
   if(r.hurt>0&&Math.floor(r.hurt*14)%2)g.globalAlpha=.5;
   g.translate(x,y);
   g.rotate((r.target-r.lane)*.17);
@@ -254,6 +255,7 @@ function drawRunner(r){
 }
 function drawThings(r){
   const things=[];
+  battlefieldObjects(r,things);
   for(const row of r.rows){
     if(row.action==='fire')continue;
     const d=row.m-r.m;
@@ -269,9 +271,10 @@ function drawThings(r){
   }
   things.push({type:'runner',d:-.07,lane:r.lane});
   things.sort((a,b)=>b.d-a.d);
-  for(const {type,d,lane,high} of things){
+  for(const {type,d,lane,high,enemy} of things){
     if(type==='runner'){drawRunner(r);continue}
     const p=projection(d),x=midpoint+lane*laneWidth*p,y=floorY(p),s=unit*p;
+    if(type==='enemy'||type==='barrel'||type==='orb'){drawFighter(r,type,enemy,x,y,s,d);continue}
     if(type==='torch'||type==='flag'){
       const flagpole=type==='flag',h=s*(flagpole?2.45:1.75);
       const sprite=flagpole?flag:flames[Math.floor(r.time*12)%6];
@@ -356,7 +359,7 @@ function renderRace(r){
   g.drawImage(bg,0,0);
   const shake=reduceMotion?0:r.flash;
   if(shake)g.translate(Math.sin(r.time*75)*shake*12,Math.cos(r.time*46)*shake*8);
-  road(r);wall(r);drawThings(r);dragon(r);
+  road(r);wall(r);drawThings(r);drawBattle(r);dragon(r);
   if(r.flash>0)box(g,0,0,W,H,'rgba(255,24,17,'+r.flash*.56+')');
   if(r.caught)box(g,0,0,W,H,'rgba(40,8,25,'+Math.min(.46,r.caught*.65)+')');
   g.restore();

@@ -4,28 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#201332">
-  <title>Драконий забег</title>
+  <title>Крестьянский забег</title>
   <meta name="description" content="Выбери героя и убеги от дракона по старому мосту. Бесплатная игра в браузере для компьютера и телефона.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+  <audio id="theme" src="assets/run.mp3" preload="auto" loop></audio>
   <main id="stage">
     <picture>
       <source media="(max-aspect-ratio:9/10)" srcset="assets/phone.png">
       <img id="valley" alt="" src="assets/valley.png" fetchpriority="high">
     </picture>
+    <img id="company" alt="" src="assets/company.png" hidden>
     <img id="portraits" alt="" src="assets/heroes.png" hidden>
     <img id="city" alt="" src="assets/city.png" hidden>
     <canvas id="world" aria-label="Забег по крепостному мосту" hidden></canvas>
     <section id="home" aria-label="Выбор героя">
       <canvas id="sparks"></canvas>
-      <h1 aria-label="Драконий забег"><canvas id="logo"></canvas></h1>
+      <h1 aria-label="Крестьянский забег"><canvas id="logo"></canvas></h1>
       <div id="showcase">
         <canvas id="dais" width="172" height="46"></canvas>
         <canvas id="hero" width="360" height="360"></canvas>
         <button class="arrow prev" aria-label="Предыдущий герой" data-act="prev"><i data-icon="left"></i></button>
         <button class="arrow next" aria-label="Следующий герой" data-act="next"><i data-icon="right"></i></button>
+        <button id="nickname" data-act="rewards" hidden></button>
         <div id="classBanner"><span id="role" aria-live="polite">Рыцарь</span></div>
         <div id="dots"></div>
       </div>
@@ -36,7 +39,7 @@
             <input id="name" spellcheck="false" maxlength="16" autocomplete="off" placeholder="Имя героя" aria-label="Имя героя">
             <button data-act="dice" aria-label="Случайное имя" title="Случайное имя"><i data-icon="dice"></i></button>
           </div>
-          <button data-act="style" class="frame outfit"><i data-icon="shirt"></i>Облик</button>
+          <button data-act="style" class="frame outfit"><i data-icon="shirt"></i>Арсенал</button>
         </div>
         <button class="go" data-act="play"><i data-icon="play"></i>Начать забег</button>
       </div>
@@ -44,11 +47,14 @@
         <span><kbd>←</kbd><kbd>→</kbd> Движение</span>
         <span><kbd>↑</kbd> Прыжок</span>
         <span><kbd>↓</kbd> Подкат</span>
+        <span><kbd>F</kbd> Атака</span>
+        <span><kbd>E</kbd> Умение</span>
       </footer>
-      <div class="touch-tip">Управление свайпами</div>
+      <div class="touch-tip">Свайп — манёвр · Касание — атака</div>
     </section>
-    <div id="record" class="frame badge"><i data-icon="cup"></i><div>Рекорд <b id="best">0 м</b></div></div>
+    <button id="record" data-act="rewards" class="frame badge" title="Открыть награды"><i data-icon="cup"></i><span id="recordText">Рекорд <b id="best">0 м</b></span><span id="gift">Награды</span></button>
     <div id="tools">
+      <button class="frame square" data-act="music" aria-label="Музыка"><i></i></button>
       <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
       <button class="frame square" data-act="help" aria-label="Как играть" title="Как играть"><i data-icon="help"></i></button>
     </div>
@@ -56,14 +62,20 @@
       <div class="stats frame">
         <div id="runnerName"></div>
         <div id="hearts"></div>
+        <span id="tally"><canvas width="42" height="42" id="goblinMark"></canvas><span id="kills">0</span></span>
       </div>
       <div id="counter" class="frame">
         <span id="distance">0 м</span>
         <div><i data-icon="coin"></i><span id="gold">0</span></div>
       </div>
       <div class="pauseButtons">
-        <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
+        <button class="frame square" data-act="music" aria-label="Музыка"><i></i></button>
+      <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
         <button class="frame square" data-act="pause" aria-label="Пауза" title="Пауза (Esc)"><i data-icon="pause"></i></button>
+      </div>
+      <div class="combatButtons">
+        <button id="special" class="frame fight" data-act="skill"><canvas width="56" height="56"></canvas><span></span><b>E</b><em></em><small></small></button>
+        <button id="swing" class="frame fight" data-act="strike"><canvas width="56" height="56"></canvas><span>Атака</span><b>F</b><em></em><small></small></button>
       </div>
       <div id="notice" hidden></div>
       <div id="toast" hidden></div>
@@ -78,9 +90,13 @@
     </div>
     <div id="loading">Загрузка…</div>
   </main>
-  <script src="src/art.js"></script>
-  <script src="src/runner.js"></script>
-  <script src="src/road.js"></script>
-  <script src="src/game.js"></script>
+  <script src="src/art.js?v=2"></script>
+  <script src="src/combat.js?v=2"></script>
+  <script src="src/runner.js?v=2"></script>
+  <script src="src/road.js?v=2"></script>
+  <script src="src/gear.js?v=2"></script>
+  <script src="src/battle-art.js?v=2"></script>
+  <script src="src/rewards.js?v=2"></script>
+  <script src="src/game.js?v=2"></script>
 </body>
 </html>

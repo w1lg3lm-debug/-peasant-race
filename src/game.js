@@ -3,20 +3,30 @@ const storageKey='dragonRun.v1';
 const names=[
   ['Роланд','Тристан','Ланс','Гектор','Айвен','Ричард','Борис','Людвиг'],
   ['Эйра','Веста','Эрика','Ива','Луна','Фрея','Астра','Алиса'],
-  ['Мерлин','Теодор','Арчи','Зорин','Геральд','Феликс','Морган','Мартин']
+  ['Мерлин','Теодор','Арчи','Зорин','Геральд','Феликс','Морган','Мартин'],
+  ['Прошка','Фома','Кузьма','Емеля','Егор','Федот','Тихон','Лука'],
+  ['Ингрид','Хельга','Астрид','Сигрид','Ида','Эльза','Хильда','Руна'],
+  ['Мира','Селена','Амира','Ева','Лейла','Адель','Лилит','Зара']
 ];
-let user={id:0,best:0,audio:true,looks:initialColors.map((cloth,i)=>({name:names[i][0],cloth,metal:0,aura:0}))};
-try{
-  const saved=JSON.parse(localStorage.getItem(storageKey));
-  if(saved?.looks?.length===3 && roles[saved.id]) user=saved;
-}catch{}
+let user=migrate();
+try{user=migrate(JSON.parse(localStorage.getItem(storageKey)))}catch{}
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(user))}catch{}}
 let state='home', modal='', focusBefore, draft, game, animAt=0, audioCtx, lastSpark=0, pointer=null;
 const look=()=>user.looks[user.id];
 const action=(id)=>document.querySelector('[data-act="'+id+'"]');
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse=matchMedia('(pointer:coarse)').matches;
+const theme=$('theme');
+let musicUnlocked=false;
+function music(){
+  if(!musicUnlocked||!user.music||document.hidden||state==='paused'){
+    theme.pause();return;
+  }
+  theme.volume=state==='running'?.54:.32;
+  if(theme.paused)theme.play().catch(()=>{});
+}
 function enableAudio(){
+  musicUnlocked=true;music();
   if(!user.audio)return;
   try{
     if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
@@ -27,6 +37,8 @@ function enableAudio(){
 function sfx(key){
   if(!user.audio || !audioCtx)return;
   const settings={
+    sword:[470,66,.19,'sawtooth',.047],bow:[1200,155,.12,'triangle',.11],bolt:[960,164,.29,'sine',.118],
+    defeat:[780,105,.24,'square',.045],smash:[131,29,.26,'sawtooth',.11],power:[173,1120,.4,'triangle',.16],
     switch:[360,540,.07,'square',.025],coin:[1120,1880,.123,'sine',.085],jump:[260,820,.2,'triangle',.11],
     slide:[460,80,.16,'triangle',.09],hit:[155,35,.38,'sawtooth',.108],end:[240,34,.72,'triangle',.21],
     play:[320,980,.19,'triangle',.15],fire:[91,42,.66,'sawtooth',.052],warn:[415,185,.31,'square',.028]
@@ -40,6 +52,11 @@ function sfx(key){
   o.connect(v);v.connect(ctx.destination);o.start();o.stop(now+time+.015);
 }
 function showSound(){
+  for(const el of document.querySelectorAll('[data-act=music]')){
+    el.firstElementChild.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5L22 1V16H19V18H14V13H19V7L10 9V20H8V22H2V17H7Z"/>'+(user.music?'':'<path d="M2 2L22 22" stroke="#fd714d" stroke-width="3"/>')+'</svg>';
+    el.title=user.music?'Выключить музыку':'Включить музыку';
+    el.setAttribute('aria-label',el.title);
+  }
   for(const el of document.querySelectorAll('[data-act=sound]')){
     el.firstElementChild.innerHTML=svg(user.audio?'sound':'mute');
     el.title=user.audio?'Выключить звук':'Включить звук';
@@ -47,20 +64,20 @@ function showSound(){
   }
 }
 function selectHero(id,animate=true){
-  user.id=(id+3)%3;
+  user.id=id;
   $('name').value=look().name;
   $('role').textContent=roles[user.id];
-  $('dots').innerHTML=roles.map((n,i)=>'<button data-act="hero'+i+'" aria-label="'+n+'" aria-pressed="'+(i===user.id)+'"></button>').join('');
+  $('dots').innerHTML=roster.map(i=>'<button data-act="hero'+i+'" aria-label="'+roles[i]+'" aria-pressed="'+(i===user.id)+'"></button>').join('');
   if($('portraits').naturalWidth) portrait($('hero'),user.id,look());
   if(animate){
     $('hero').classList.remove('pop');void $('hero').offsetWidth;$('hero').classList.add('pop');
   }
-  $('best').textContent=user.best+' м';
+  showTitle();
   save();
 }
 function updateName(){
   look().name=$('name').value.trim().slice(0,16)||names[user.id][0];
-  $('name').value=look().name;
+  $('name').value=look().name;showTitle();
   save();
 }
 $('name').addEventListener('change',updateName);
@@ -73,7 +90,7 @@ function hideDialog(){
 }
 function dialog(type,title,content,options){
   if(!modal)focusBefore=document.activeElement;
-  modal=type;$('heading').textContent=title;
+  modal=type;$('dialog').dataset.view=type;$('heading').textContent=title;
   $('contents').innerHTML=content;
   $('close').hidden=type==='finish';
   $('buttons').innerHTML=options.map(([a,b],i)=>'<button class="'+(i?'frame':'go')+'" data-act="'+a+'">'+b+'</button>').join('');
@@ -84,38 +101,61 @@ function dialog(type,title,content,options){
 }
 function styleHero(){
   draft={...look()};
-  const group=(title,key,list,labels)=>'<div class="option">'+title+'<div class="swatches">'+list.map((c,i)=>
-    '<button data-act="dye" data-part="'+key+'" data-idx="'+i+'" style="--fill:'+c+'" aria-label="'+title+' — '+labels[i]+'" title="'+labels[i]+'"></button>').join('')+'</div></div>';
-  dialog('style','Облик героя','<canvas class="preview" width="210" height="210" id="preview"></canvas>'+
-    group('Плащ','cloth',colors,['Алый','Оранжевый','Изумрудный','Бирюзовый','Синий','Фиолетовый','Розовый'])+
+  const group=(title,key,list,labels)=>{
+    const source=key==='aura'?'metres':'money';
+    const extra=key==='cloth'?0:tier(user[source]);
+    const options=list.slice(0,labels.length+extra);
+    return '<div class="option">'+title+'<div class="swatches">'+options.map((color,i)=>{
+      const label=labels[i]||ranks[i-labels.length];
+      return '<button data-act="dye" data-part="'+key+'" data-idx="'+i+'" style="--fill:'+color+'" aria-label="'+title+' — '+label+'" title="'+label+'"></button>';
+    }).join('')+'</div></div>';
+  };
+  const sets=Object.keys(kits).map((part,k)=>'<div class="kit"><strong>'+['Шлем','Доспехи','Оружие'][k]+'</strong><div class="choices">'+
+    kits[part].map((item,i)=>'<button data-act="dye" data-part="'+part+'" data-idx="'+i+'" title="'+item.hint+'"><canvas width="56" height="56"></canvas>'+gearName(part,i,user.id)+'</button>').join('')+
+    '</div><div class="perk" id="perk-'+part+'"></div></div>').join('');
+  const swatches=group(user.id===3?'Шарф':'Плащ','cloth',colors,['Алый','Оранжевый','Изумрудный','Бирюзовый','Синий','Фиолетовый','Розовый'])+
     group('Отделка','metal',trim,['Золото','Серебро','Медь','Мята','Сирень'])+
-    group('Магический след','aura',auras,['Без следа','Солнечный','Лесной','Ледяной','Лунный','Огненный']),[['apply','Применить']]);
-  preview();
+    group('Магический след','aura',auras,['Без следа','Солнечный','Лесной','Ледяной','Лунный','Огненный']);
+  dialog('style','Арсенал',
+    '<div class="closet"><div class="model"><canvas class="preview" width="360" height="360" id="preview"></canvas>'+
+    '<div class="talent"><b>'+skills[user.id].name+'</b><p>'+skills[user.id].hint+'</p></div></div>'+
+    '<div class="inventory"><div class="tabs"><button data-act="tab" data-key="gear">Снаряжение</button><button data-act="tab" data-key="dyes">Цвета</button></div>'+
+    '<div id="gear">'+sets+'</div><div id="dyes">'+swatches+'<p>Новые цвета отделки и следы можно открыть в наградах.</p></div></div></div>',[['apply','Применить']]);
+  for(const btn of document.querySelectorAll('#gear button'))itemIcon(btn.querySelector('canvas'),btn.dataset.part,+btn.dataset.idx,user.id);
+  wardrobeTab('gear');preview();
+}
+function wardrobeTab(key){
+  $('dyes').hidden=key!=='dyes';$('gear').hidden=key!=='gear';
+  for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-pressed',String(b.dataset.key===key));
 }
 function preview(){
   const p=$('preview');
   portrait(p,user.id,draft);
   p.style.filter='drop-shadow(0 3px 1px #110923)'+(draft.aura?' drop-shadow(0 0 11px '+auras[draft.aura]+')':'');
-  for(const btn of document.querySelectorAll('.swatches button')){
+  for(const btn of document.querySelectorAll('[data-act="dye"]')){
     const picked=+btn.dataset.idx===draft[btn.dataset.part];
     btn.setAttribute('aria-pressed',String(picked));
-    btn.textContent=btn.dataset.part==='aura'&&btn.dataset.idx==='0'?'×':picked?'✓':'';
+    if(btn.parentNode.classList.contains('swatches')){
+      btn.textContent=btn.dataset.part==='aura'&&btn.dataset.idx==='0'?'×':picked?'✓':'';
+    }else if(picked)$('perk-'+btn.dataset.part).textContent=btn.title;
   }
 }
 function help(){
   const lines=[
+    ['goblin','Побеждай гоблинов или перепрыгивай их.','F или клик','Касание'],
     ['crate','Меняй полосу, чтобы обойти ящики.','← →','Свайп влево или вправо'],
     ['fence','Перепрыгивай барьеры.','↑ или пробел','Свайп вверх'],
     ['arch','Проскальзывай под балкой.','↓','Свайп вниз']
   ];
   dialog('help','Как играть',lines.map(([id,text,key,touch])=>
     '<div class="helpLine"><canvas width="70" height="62" id="guide-'+id+'"></canvas><div><b>'+(coarse?touch:key)+'</b><br>'+text+'</div></div>').join('')+
-    '<p>Уходи с красной полосы до удара огня. За 30 монет получишь щит от одного удара. Потеряешь три сердца — дракон догонит.</p>'+
+    '<p><b>'+(coarse?'Умение':'E')+' · '+skills[user.id].name+'</b><br>'+skills[user.id].hint+'</p>'+
+    '<p>Золотая метка означает, что враг в зоне удара. Шары шаманов можно сбивать. Уходи с красной полосы до удара огня. За 50 монет получишь щит.</p>'+
     '<p>'+(coarse?'Управляй свайпами в любой части экрана.':'Также работают WASD. Пауза — Esc.')+'</p>',[['close','Понятно']]);
-  for(const [id] of lines) guideIcon(id,$('guide-'+id));
+  for(const [id] of lines)if(id==='goblin')$('guide-goblin').getContext('2d').drawImage(goblins.raider[0],5,0,60,62);else guideIcon(id,$('guide-'+id));
 }
 function setMode(mode){
-  state=mode;
+  state=mode;music();
   const home=mode==='home';
   for(const id of ['valley','home','record','tools'])$(id).hidden=!home;
   for(const id of ['world','hud'])$(id).hidden=home;
@@ -126,34 +166,39 @@ function start(){
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
   game=new Race(user.id,look(),user.best);
   $('runnerName').textContent=look().name;
+  if(look().title){
+    const t=document.createElement('span');t.textContent=titleOf(look(),user.id);
+    $('runnerName').appendChild(t);
+  }
+  prepareHUD(game);
   $('notice').hidden=$('toast').hidden=true;
   setMode('running');animAt=performance.now();
   game.hud();renderRace(game);sfx('play');
 }
 function pause(){
   if(state!=='running')return;
-  state='paused';pointer=null;
+  state='paused';pointer=null;music();
   dialog('pause','Пауза','<p>Пройдено <b>'+Math.floor(game.m)+' м</b></p>',[['resume','Продолжить'],['retry','Начать заново'],['home','К героям']]);
 }
 function resume(){
   hideDialog();enableAudio();
-  animAt=performance.now();state='running';
+  animAt=performance.now();state='running';music();
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
 }
 function remember(){
-  if(game && Math.floor(game.m)>user.best){
-    user.best=Math.floor(game.m);save();
-  }
+  if(game){checkpoint();save()}
 }
 function finish(){
-  remember();state='finish';
+  remember();state='finish';music();
   const record=Math.floor(game.m)>game.oldBest;
   dialog('finish','Дракон догнал!','<div class="resultName"></div>'+
+    (game.awards.length?'<p><b>Открыто · '+game.awards.join(', ')+'</b></p>':'')+
     (record?'<p><b>Новый рекорд!</b></p>':'')+
     '<div class="scores"><div>Дистанция <b>'+Math.floor(game.m)+' м</b></div>'+
     '<div><span><i>'+svg('coin')+'</i>Монеты</span><b>'+game.coins+'</b></div>'+
+    '<div>Гоблины <b>'+game.kills+'</b></div>'+
     '<div><span><i>'+svg('cup')+'</i>Рекорд</span><b>'+user.best+' м</b></div></div>',[['retry','Ещё забег'],['home','К героям']]);
-  document.querySelector('.resultName').textContent=look().name;
+  document.querySelector('.resultName').textContent=fullName();
 }
 function goHome(){
   remember();hideDialog();setMode('home');selectHero(user.id,false);
@@ -167,11 +212,17 @@ function closeDialog(){
 function handle(button){
   const key=button.dataset.act;
   enableAudio();
-  if(key!=='play'&&key!=='retry'&&key!=='sound')sfx('switch');
+  if(!['play','retry','sound','music','strike','skill'].includes(key))sfx('switch');
   if(key.startsWith('hero'))return selectHero(+key.slice(-1));
   switch(key){
-    case 'prev':return selectHero(user.id-1);
-    case 'next':return selectHero(user.id+1);
+    case 'prev':return selectHero(roster[(roster.indexOf(user.id)+roster.length-1)%roster.length]);
+    case 'next':return selectHero(roster[(roster.indexOf(user.id)+1)%roster.length]);
+    case 'track':trackKey=button.dataset.key;return rewardScreen();
+    case 'title':look().title=look().title===button.dataset.key?'':button.dataset.key;save();showTitle();return rewardScreen();
+    case 'rewards':return rewardScreen();
+    case 'music':user.music=!user.music;music();showSound();save();return;
+    case 'strike':case 'skill':if(state==='running')game.input(key);return;
+    case 'tab':return wardrobeTab(button.dataset.key);
     case 'dice':{
       const list=names[user.id].filter(n=>n!==$('name').value);
       $('name').value=list[Math.floor(Math.random()*list.length)];updateName();break;
@@ -204,13 +255,13 @@ window.addEventListener('keydown',ev=>{
       ev.preventDefault();if(!ev.repeat)closeDialog();
     }
     if(k==='Tab'){
-      const buttons=[...$('dialog').querySelectorAll('button:not([hidden])')];
+      const buttons=[...$('dialog').querySelectorAll('button:not(:disabled)')].filter(el=>el.offsetParent);
       const index=buttons.indexOf(document.activeElement);
       ev.preventDefault();buttons[(index+(ev.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
     }
     return;
   }
-  const input={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'slide',KeyS:'slide'}[k];
+  const input={KeyF:'strike',KeyE:'skill',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'slide',KeyS:'slide'}[k];
   if(state==='home'){
     if(input==='left'||input==='right'){
       ev.preventDefault();if(!ev.repeat)handle(action(input==='left'?'prev':'next'));
@@ -235,10 +286,10 @@ function swipe(e){
   }
 }
 $('world').addEventListener('pointermove',swipe);
-$('world').addEventListener('pointerup',e=>{swipe(e);pointer=null});
+$('world').addEventListener('pointerup',e=>{swipe(e);if(pointer&&pointer.id===e.pointerId&&state==='running')game.input('strike');pointer=null});
 $('world').addEventListener('pointercancel',()=>pointer=null);
 window.addEventListener('pagehide',remember);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){remember();pause()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){remember();pause()}music()});
 window.addEventListener('blur',()=>{remember();pause()});
 function resize(){
   const box=$('stage').getBoundingClientRect();
@@ -258,7 +309,7 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 async function boot(){
-  await Promise.all(['portraits','city','valley'].map(id=>{
+  await Promise.all(['portraits','company','city','valley'].map(id=>{
     const img=$(id);
     if(img.complete)return;
     return new Promise(resolve=>img.onload=img.onerror=resolve);

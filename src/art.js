@@ -30,6 +30,10 @@ document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=svg(i.dataset.i
 // Hand-lettered logo. Each row is a bit mask, the relief is painted in passes.
 function drawLogo(){
   const font={
+    С:[62,127,99,96,96,96,96,99,127,62],
+    Т:[127,127,28,28,28,28,28,28,28,28],
+    Ь:[96,96,96,96,126,127,99,99,127,126],
+    Я:[63,127,99,99,127,63,27,51,99,99],
     Д:[126,126,102,102,102,102,198,198,511,511,387],
     Р:[126,127,99,99,127,126,96,96,96,96],
     А:[62,127,99,99,99,127,127,99,99,99],
@@ -44,7 +48,7 @@ function drawLogo(){
     Г:[127,127,96,96,96,96,96,96,96,96]
   };
   let x=5, points=[];
-  for(const letter of 'ДРАКОНИЙ ЗАБЕГ'){
+  for(const letter of 'КРЕСТЬЯНСКИЙ ЗАБЕГ'){
     if(letter===' '){x+=7; continue}
     const width=letter==='Д'?9:7;
     font[letter].forEach((row,y)=>{
@@ -109,26 +113,37 @@ function drawDais(){
 const colors=['#ed233b','#ec7e18','#28ae6d','#19c5da','#345bf1','#a456ed','#f969aa'];
 const trim=['#ffbf35','#c2e1ff','#f5804e','#85ffd9','#dfa0ff'];
 const auras=['#554460','#ffca49','#9dff78','#5ce8ff','#cb8aff','#ff6071'];
-const roles=['Рыцарь','Лучница','Маг'];
-const initialColors=[0,2,4];
+const roles=['Рыцарь','Лучница','Маг','Крестьянин','Воительница','Чародейка'];
+const roster=[3,0,1,2,4,5];
+const initialColors=[0,2,4,1,3,5];
 function rgb(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
 function tint(h,s){
   return rgb(h).map(v=>Math.round(s>1?v+(255-v)*Math.min(s-1,1):v*s));
 }
 function portrait(el,id,look){
+  paintPortrait(el,id,look);
+  const c=el.getContext('2d');
+  c.save();c.scale(el.width/144,el.height/144);
+  frontGear(c,id,look);
+  c.restore();
+}
+function paintPortrait(el,id,look){
   const c=el.getContext('2d',{willReadFrequently:true});
-  const w=el.width,src=$('portraits'),cell=src.naturalWidth/3;
+  const w=el.width,src=$(id<3?'portraits':'company'),cell=src.naturalWidth/3;
   c.clearRect(0,0,w,w);
-  c.drawImage(src,id*cell,0,cell,src.naturalHeight,0,0,w,w);
+  const left=id===4?694:(id%3)*cell;
+  const span=id===3?676:id===4?754:cell;
+  c.drawImage(src,left,0,span,src.naturalHeight,0,0,w*span/cell,w);
   if(look.cloth===initialColors[id] && look.metal===0)return;
   const pixels=c.getImageData(0,0,w,w), d=pixels.data;
   for(let i=0;i<d.length;i+=4){
     const r=d[i],g=d[i+1],b=d[i+2];
     if(d[i+3]<25)continue;
-    const cloth=id===0?r>g*1.6&&r>b*1.3&&g<b+14:id===1?g>r*1.25&&g>b*1.18:b>g*1.5&&b>r*1.6;
+    const cloth=id===3?r>g*1.94&&r>b*1.75&&g>b*.91&&((i/4%w)<w*.36||i/4/w<w*.49&&i/4/w>w*.367&&i/4%w<w*.62):
+      id===4?g>r*1.55&&b>r*1.45:id===5?r>g*1.55&&b>r*1.07:id===0?r>g*1.6&&r>b*1.3&&g<b+14:id===1?g>r*1.25&&g>b*1.18:b>g*1.5&&b>r*1.6;
     const gold=r>g*1.01 && g>b*1.65 && g>r*.57 && r>120 && g>85;
     let color;
-    if(cloth && look.cloth!==initialColors[id]) color=tint(colors[look.cloth],Math.min(1.7,(Math.max(r,g,b)+Math.min(r,g,b)*.6)/(id===1?160:251)));
+    if(cloth && look.cloth!==initialColors[id]) color=tint(colors[look.cloth],Math.min(1.7,(Math.max(r,g,b)+Math.min(r,g,b)*.6)/(id===1||id===4?156:235)));
     else if(gold && look.metal)color=tint(trim[look.metal],(r+g+b*.65)/430);
     if(color)d.set(color,i);
   }
