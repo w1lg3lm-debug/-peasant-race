@@ -1,0 +1,269 @@
+"use strict";
+const storageKey='dragonRun.v1';
+const names=[
+  ['Роланд','Тристан','Ланс','Гектор','Айвен','Ричард','Борис','Людвиг'],
+  ['Эйра','Веста','Эрика','Ива','Луна','Фрея','Астра','Алиса'],
+  ['Мерлин','Теодор','Арчи','Зорин','Геральд','Феликс','Морган','Мартин']
+];
+let user={id:0,best:0,audio:true,looks:initialColors.map((cloth,i)=>({name:names[i][0],cloth,metal:0,aura:0}))};
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(saved?.looks?.length===3 && roles[saved.id]) user=saved;
+}catch{}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(user))}catch{}}
+let state='home', modal='', focusBefore, draft, game, animAt=0, audioCtx, lastSpark=0, pointer=null;
+const look=()=>user.looks[user.id];
+const action=(id)=>document.querySelector('[data-act="'+id+'"]');
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const coarse=matchMedia('(pointer:coarse)').matches;
+function enableAudio(){
+  if(!user.audio)return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+  }catch{}
+}
+// Very short synthesized effects. No audio runs before a user gesture.
+function sfx(key){
+  if(!user.audio || !audioCtx)return;
+  const settings={
+    switch:[360,540,.07,'square',.025],coin:[1120,1880,.123,'sine',.085],jump:[260,820,.2,'triangle',.11],
+    slide:[460,80,.16,'triangle',.09],hit:[155,35,.38,'sawtooth',.108],end:[240,34,.72,'triangle',.21],
+    play:[320,980,.19,'triangle',.15],fire:[91,42,.66,'sawtooth',.052],warn:[415,185,.31,'square',.028]
+  }[key];
+  if(!settings)return;
+  const [a,b,time,type,vol]=settings,ctx=audioCtx,now=ctx.currentTime;
+  const o=ctx.createOscillator(),v=ctx.createGain();
+  o.type=type;o.frequency.value=a;o.frequency.exponentialRampToValueAtTime(b,now+time);
+  v.gain.setValueAtTime(.0001,now);v.gain.exponentialRampToValueAtTime(vol,now+.012);
+  v.gain.exponentialRampToValueAtTime(.0001,now+time);
+  o.connect(v);v.connect(ctx.destination);o.start();o.stop(now+time+.015);
+}
+function showSound(){
+  for(const el of document.querySelectorAll('[data-act=sound]')){
+    el.firstElementChild.innerHTML=svg(user.audio?'sound':'mute');
+    el.title=user.audio?'Выключить звук':'Включить звук';
+    el.setAttribute('aria-label',el.title);
+  }
+}
+function selectHero(id,animate=true){
+  user.id=(id+3)%3;
+  $('name').value=look().name;
+  $('role').textContent=roles[user.id];
+  $('dots').innerHTML=roles.map((n,i)=>'<button data-act="hero'+i+'" aria-label="'+n+'" aria-pressed="'+(i===user.id)+'"></button>').join('');
+  if($('portraits').naturalWidth) portrait($('hero'),user.id,look());
+  if(animate){
+    $('hero').classList.remove('pop');void $('hero').offsetWidth;$('hero').classList.add('pop');
+  }
+  $('best').textContent=user.best+' м';
+  save();
+}
+function updateName(){
+  look().name=$('name').value.trim().slice(0,16)||names[user.id][0];
+  $('name').value=look().name;
+  save();
+}
+$('name').addEventListener('change',updateName);
+$('name').addEventListener('focus',()=>{$('name').select()});
+function hideDialog(){
+  $('veil').hidden=true;modal='';
+  for(const id of ['home','tools','hud'])$(id).inert=false;
+  if(focusBefore?.isConnected && focusBefore.offsetParent)focusBefore.focus({preventScroll:true});
+  focusBefore=null;
+}
+function dialog(type,title,content,options){
+  if(!modal)focusBefore=document.activeElement;
+  modal=type;$('heading').textContent=title;
+  $('contents').innerHTML=content;
+  $('close').hidden=type==='finish';
+  $('buttons').innerHTML=options.map(([a,b],i)=>'<button class="'+(i?'frame':'go')+'" data-act="'+a+'">'+b+'</button>').join('');
+  $('veil').hidden=false;
+  for(const id of ['home','tools','hud'])$(id).inert=true;
+  $('veil').scrollTop=0;
+  $('buttons').firstElementChild.focus({preventScroll:true});
+}
+function styleHero(){
+  draft={...look()};
+  const group=(title,key,list,labels)=>'<div class="option">'+title+'<div class="swatches">'+list.map((c,i)=>
+    '<button data-act="dye" data-part="'+key+'" data-idx="'+i+'" style="--fill:'+c+'" aria-label="'+title+' — '+labels[i]+'" title="'+labels[i]+'"></button>').join('')+'</div></div>';
+  dialog('style','Облик героя','<canvas class="preview" width="210" height="210" id="preview"></canvas>'+
+    group('Плащ','cloth',colors,['Алый','Оранжевый','Изумрудный','Бирюзовый','Синий','Фиолетовый','Розовый'])+
+    group('Отделка','metal',trim,['Золото','Серебро','Медь','Мята','Сирень'])+
+    group('Магический след','aura',auras,['Без следа','Солнечный','Лесной','Ледяной','Лунный','Огненный']),[['apply','Применить']]);
+  preview();
+}
+function preview(){
+  const p=$('preview');
+  portrait(p,user.id,draft);
+  p.style.filter='drop-shadow(0 3px 1px #110923)'+(draft.aura?' drop-shadow(0 0 11px '+auras[draft.aura]+')':'');
+  for(const btn of document.querySelectorAll('.swatches button')){
+    const picked=+btn.dataset.idx===draft[btn.dataset.part];
+    btn.setAttribute('aria-pressed',String(picked));
+    btn.textContent=btn.dataset.part==='aura'&&btn.dataset.idx==='0'?'×':picked?'✓':'';
+  }
+}
+function help(){
+  const lines=[
+    ['crate','Меняй полосу, чтобы обойти ящики.','← →','Свайп влево или вправо'],
+    ['fence','Перепрыгивай барьеры.','↑ или пробел','Свайп вверх'],
+    ['arch','Проскальзывай под балкой.','↓','Свайп вниз']
+  ];
+  dialog('help','Как играть',lines.map(([id,text,key,touch])=>
+    '<div class="helpLine"><canvas width="70" height="62" id="guide-'+id+'"></canvas><div><b>'+(coarse?touch:key)+'</b><br>'+text+'</div></div>').join('')+
+    '<p>Уходи с красной полосы до удара огня. За 30 монет получишь щит от одного удара. Потеряешь три сердца — дракон догонит.</p>'+
+    '<p>'+(coarse?'Управляй свайпами в любой части экрана.':'Также работают WASD. Пауза — Esc.')+'</p>',[['close','Понятно']]);
+  for(const [id] of lines) guideIcon(id,$('guide-'+id));
+}
+function setMode(mode){
+  state=mode;
+  const home=mode==='home';
+  for(const id of ['valley','home','record','tools'])$(id).hidden=!home;
+  for(const id of ['world','hud'])$(id).hidden=home;
+  pointer=null;
+}
+function start(){
+  updateName();hideDialog();enableAudio();
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+  game=new Race(user.id,look(),user.best);
+  $('runnerName').textContent=look().name;
+  $('notice').hidden=$('toast').hidden=true;
+  setMode('running');animAt=performance.now();
+  game.hud();renderRace(game);sfx('play');
+}
+function pause(){
+  if(state!=='running')return;
+  state='paused';pointer=null;
+  dialog('pause','Пауза','<p>Пройдено <b>'+Math.floor(game.m)+' м</b></p>',[['resume','Продолжить'],['retry','Начать заново'],['home','К героям']]);
+}
+function resume(){
+  hideDialog();enableAudio();
+  animAt=performance.now();state='running';
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+}
+function remember(){
+  if(game && Math.floor(game.m)>user.best){
+    user.best=Math.floor(game.m);save();
+  }
+}
+function finish(){
+  remember();state='finish';
+  const record=Math.floor(game.m)>game.oldBest;
+  dialog('finish','Дракон догнал!','<div class="resultName"></div>'+
+    (record?'<p><b>Новый рекорд!</b></p>':'')+
+    '<div class="scores"><div>Дистанция <b>'+Math.floor(game.m)+' м</b></div>'+
+    '<div><span><i>'+svg('coin')+'</i>Монеты</span><b>'+game.coins+'</b></div>'+
+    '<div><span><i>'+svg('cup')+'</i>Рекорд</span><b>'+user.best+' м</b></div></div>',[['retry','Ещё забег'],['home','К героям']]);
+  document.querySelector('.resultName').textContent=look().name;
+}
+function goHome(){
+  remember();hideDialog();setMode('home');selectHero(user.id,false);
+  game=null;
+}
+function closeDialog(){
+  if(modal==='pause')resume();
+  else if(modal==='finish')goHome();
+  else hideDialog();
+}
+function handle(button){
+  const key=button.dataset.act;
+  enableAudio();
+  if(key!=='play'&&key!=='retry'&&key!=='sound')sfx('switch');
+  if(key.startsWith('hero'))return selectHero(+key.slice(-1));
+  switch(key){
+    case 'prev':return selectHero(user.id-1);
+    case 'next':return selectHero(user.id+1);
+    case 'dice':{
+      const list=names[user.id].filter(n=>n!==$('name').value);
+      $('name').value=list[Math.floor(Math.random()*list.length)];updateName();break;
+    }
+    case 'play':case 'retry':return start();
+    case 'help':return help();
+    case 'style':return styleHero();
+    case 'dye':draft[button.dataset.part]=+button.dataset.idx;return preview();
+    case 'apply':Object.assign(look(),draft);selectHero(user.id);hideDialog();break;
+    case 'sound':user.audio=!user.audio;enableAudio();showSound();save();sfx('switch');break;
+    case 'pause':remember();return pause();
+    case 'resume':return resume();
+    case 'home':return goHome();
+    case 'close':return closeDialog();
+  }
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');
+  if(b && (!modal||$('dialog').contains(b)))handle(b);
+});
+window.addEventListener('keydown',ev=>{
+  if(ev.ctrlKey||ev.altKey||ev.metaKey||ev.isComposing)return;
+  const k=ev.code;
+  if(ev.target===$('name')){
+    if(k==='Enter'||k==='Escape'){ev.preventDefault();$('name').blur()}
+    return;
+  }
+  if(modal){
+    if(k==='Escape'||(k==='KeyP'&&modal==='pause')){
+      ev.preventDefault();if(!ev.repeat)closeDialog();
+    }
+    if(k==='Tab'){
+      const buttons=[...$('dialog').querySelectorAll('button:not([hidden])')];
+      const index=buttons.indexOf(document.activeElement);
+      ev.preventDefault();buttons[(index+(ev.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
+    }
+    return;
+  }
+  const input={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',ArrowDown:'slide',KeyS:'slide'}[k];
+  if(state==='home'){
+    if(input==='left'||input==='right'){
+      ev.preventDefault();if(!ev.repeat)handle(action(input==='left'?'prev':'next'));
+    }else if((k==='Enter'||k==='Space') && !ev.target.closest('button')&&!ev.repeat){
+      ev.preventDefault();start();
+    }
+  }else if(state==='running'){
+    if(k==='Escape'||k==='KeyP'){ev.preventDefault();if(!ev.repeat){remember();pause()}}
+    else if(input){ev.preventDefault();if(!ev.repeat)game.input(input)}
+  }
+});
+$('world').addEventListener('pointerdown',e=>{
+  if(state!=='running'||!e.isPrimary)return;
+  pointer={x:e.clientX,y:e.clientY,id:e.pointerId};
+  $('world').setPointerCapture(e.pointerId);
+});
+function swipe(e){
+  if(!pointer||pointer.id!==e.pointerId||state!=='running')return;
+  const x=e.clientX-pointer.x,y=e.clientY-pointer.y;
+  if(Math.max(Math.abs(x),Math.abs(y))>Math.max(14,Math.min(innerWidth,innerHeight)*.037)){
+    game.input(Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y<0?'jump':'slide'));pointer=null;
+  }
+}
+$('world').addEventListener('pointermove',swipe);
+$('world').addEventListener('pointerup',e=>{swipe(e);pointer=null});
+$('world').addEventListener('pointercancel',()=>pointer=null);
+window.addEventListener('pagehide',remember);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){remember();pause()}});
+window.addEventListener('blur',()=>{remember();pause()});
+function resize(){
+  const box=$('stage').getBoundingClientRect();
+  $('sparks').width=box.width;$('sparks').height=box.height;
+  resizeRoad(box.width,box.height);
+  if(game)renderRace(game);
+}
+window.addEventListener('resize',resize);
+function frame(t){
+  const dt=clamp((t-animAt)*.001,0,.08);animAt=t;
+  if(state==='home'){
+    if(!reduceMotion && !modal && t-lastSpark>32){sparkle(t/1000,look());lastSpark=t}
+  }else if(state==='running'||state==='caught'){
+    game.step(dt);renderRace(game);
+    if(game.caught>1)finish();
+  }
+  requestAnimationFrame(frame);
+}
+async function boot(){
+  await Promise.all(['portraits','city','valley'].map(id=>{
+    const img=$(id);
+    if(img.complete)return;
+    return new Promise(resolve=>img.onload=img.onerror=resolve);
+  }));
+  resize();showSound();selectHero(user.id,false);
+  $('loading').hidden=true;requestAnimationFrame(frame);
+}
+boot();

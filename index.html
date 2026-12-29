@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#201332">
+  <title>Драконий забег</title>
+  <meta name="description" content="Выбери героя и убеги от дракона по старому мосту. Бесплатная игра в браузере для компьютера и телефона.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="stage">
+    <picture>
+      <source media="(max-aspect-ratio:9/10)" srcset="assets/phone.png">
+      <img id="valley" alt="" src="assets/valley.png" fetchpriority="high">
+    </picture>
+    <img id="portraits" alt="" src="assets/heroes.png" hidden>
+    <img id="city" alt="" src="assets/city.png" hidden>
+    <canvas id="world" aria-label="Забег по крепостному мосту" hidden></canvas>
+    <section id="home" aria-label="Выбор героя">
+      <canvas id="sparks"></canvas>
+      <h1 aria-label="Драконий забег"><canvas id="logo"></canvas></h1>
+      <div id="showcase">
+        <canvas id="dais" width="172" height="46"></canvas>
+        <canvas id="hero" width="360" height="360"></canvas>
+        <button class="arrow prev" aria-label="Предыдущий герой" data-act="prev"><i data-icon="left"></i></button>
+        <button class="arrow next" aria-label="Следующий герой" data-act="next"><i data-icon="right"></i></button>
+        <div id="classBanner"><span id="role" aria-live="polite">Рыцарь</span></div>
+        <div id="dots"></div>
+      </div>
+      <div class="setup">
+        <div class="fields">
+          <div class="frame name">
+            <label for="name" title="Изменить имя"><i data-icon="pencil"></i></label>
+            <input id="name" spellcheck="false" maxlength="16" autocomplete="off" placeholder="Имя героя" aria-label="Имя героя">
+            <button data-act="dice" aria-label="Случайное имя" title="Случайное имя"><i data-icon="dice"></i></button>
+          </div>
+          <button data-act="style" class="frame outfit"><i data-icon="shirt"></i>Облик</button>
+        </div>
+        <button class="go" data-act="play"><i data-icon="play"></i>Начать забег</button>
+      </div>
+      <footer>
+        <span><kbd>←</kbd><kbd>→</kbd> Движение</span>
+        <span><kbd>↑</kbd> Прыжок</span>
+        <span><kbd>↓</kbd> Подкат</span>
+      </footer>
+      <div class="touch-tip">Управление свайпами</div>
+    </section>
+    <div id="record" class="frame badge"><i data-icon="cup"></i><div>Рекорд <b id="best">0 м</b></div></div>
+    <div id="tools">
+      <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
+      <button class="frame square" data-act="help" aria-label="Как играть" title="Как играть"><i data-icon="help"></i></button>
+    </div>
+    <section id="hud" hidden>
+      <div class="stats frame">
+        <div id="runnerName"></div>
+        <div id="hearts"></div>
+      </div>
+      <div id="counter" class="frame">
+        <span id="distance">0 м</span>
+        <div><i data-icon="coin"></i><span id="gold">0</span></div>
+      </div>
+      <div class="pauseButtons">
+        <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
+        <button class="frame square" data-act="pause" aria-label="Пауза" title="Пауза (Esc)"><i data-icon="pause"></i></button>
+      </div>
+      <div id="notice" hidden></div>
+      <div id="toast" hidden></div>
+    </section>
+    <div id="veil" hidden>
+      <section id="dialog" class="frame" role="dialog" aria-modal="true" aria-labelledby="heading">
+        <button data-act="close" id="close" aria-label="Закрыть"><i data-icon="cross"></i></button>
+        <h2 id="heading"></h2>
+        <div id="contents"></div>
+        <div id="buttons"></div>
+      </section>
+    </div>
+    <div id="loading">Загрузка…</div>
+  </main>
+  <script src="src/art.js"></script>
+  <script src="src/runner.js"></script>
+  <script src="src/road.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
