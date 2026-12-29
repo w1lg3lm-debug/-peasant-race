@@ -116,12 +116,14 @@ function styleHero(){
   const swatches=group(user.id===3?'Шарф':'Плащ','cloth',colors,['Алый','Оранжевый','Изумрудный','Бирюзовый','Синий','Фиолетовый','Розовый'])+
     group('Отделка','metal',trim,['Золото','Серебро','Медь','Мята','Сирень'])+
     group('Магический след','aura',auras,['Без следа','Солнечный','Лесной','Ледяной','Лунный','Огненный']);
+  const crests='<div class="kit"><strong>Герб</strong><div class="choices">'+
+    ['Звезда','Сердце','Корона','Снежинка'].map((name,i)=>'<button data-act="dye" data-part="crest" data-idx="'+i+'"><canvas width="56" height="56"></canvas>'+name+'</button>').join('')+'</div></div>';
   dialog('style','Арсенал',
     '<div class="closet"><div class="model"><canvas class="preview" width="360" height="360" id="preview"></canvas>'+
     '<div class="talent"><b>'+skills[user.id].name+'</b><p>'+skills[user.id].hint+'</p></div></div>'+
-    '<div class="inventory"><div class="tabs"><button data-act="tab" data-key="gear">Снаряжение</button><button data-act="tab" data-key="dyes">Цвета</button></div>'+
-    '<div id="gear">'+sets+'</div><div id="dyes">'+swatches+'<p>Новые цвета отделки и следы можно открыть в наградах.</p></div></div></div>',[['apply','Применить']]);
-  for(const btn of document.querySelectorAll('#gear button'))itemIcon(btn.querySelector('canvas'),btn.dataset.part,+btn.dataset.idx,user.id);
+    '<div class="inventory"><div class="tabs"><button data-act="tab" data-key="gear">Снаряжение</button><button data-act="tab" data-key="dyes">Цвета и герб</button></div>'+
+    '<div id="gear">'+sets+'</div><div id="dyes">'+swatches+crests+'<p>Новые цвета отделки и следы можно открыть в наградах.</p></div></div></div>',[['apply','Применить']]);
+  for(const btn of document.querySelectorAll('.choices button'))itemIcon(btn.querySelector('canvas'),btn.dataset.part,+btn.dataset.idx,user.id);
   wardrobeTab('gear');preview();
 }
 function wardrobeTab(key){
@@ -137,34 +139,48 @@ function preview(){
     btn.setAttribute('aria-pressed',String(picked));
     if(btn.parentNode.classList.contains('swatches')){
       btn.textContent=btn.dataset.part==='aura'&&btn.dataset.idx==='0'?'×':picked?'✓':'';
-    }else if(picked)$('perk-'+btn.dataset.part).textContent=btn.title;
+    }else if(picked&&btn.dataset.part!=='crest')$('perk-'+btn.dataset.part).textContent=btn.title;
   }
 }
 function help(){
   const lines=[
-    ['goblin','Побеждай гоблинов или перепрыгивай их.','F или клик','Касание'],
+    ['goblin','Бей врага под золотой меткой. Скелетов нужно ударить дважды.','F или клик','Касание'],
     ['crate','Меняй полосу, чтобы обойти ящики.','← →','Свайп влево или вправо'],
     ['fence','Перепрыгивай барьеры.','↑ или пробел','Свайп вверх'],
     ['arch','Проскальзывай под балкой.','↓','Свайп вниз']
   ];
   dialog('help','Как играть',lines.map(([id,text,key,touch])=>
     '<div class="helpLine"><canvas width="70" height="62" id="guide-'+id+'"></canvas><div><b>'+(coarse?touch:key)+'</b><br>'+text+'</div></div>').join('')+
-    '<p><b>'+(coarse?'Умение':'E')+' · '+skills[user.id].name+'</b><br>'+skills[user.id].hint+'</p>'+
-    '<p>Золотая метка означает, что враг в зоне удара. Шары шаманов можно сбивать. Уходи с красной полосы до удара огня. За 50 монет получишь щит.</p>'+
+    '<p><b>'+(coarse?'Умение':'E')+' · '+skills[user.id].name+'</b><br>Победи 10 врагов за забег, чтобы зарядить умение. '+skills[user.id].hint+'</p>'+
+    '<p>Под стрелой делай подкат, огненный шар перепрыгивай. Оба снаряда можно сбить оружием. С красной полосы уходи до удара дракона. За каждые 50 монет получишь щит.</p>'+
     '<p>'+(coarse?'Управляй свайпами в любой части экрана.':'Также работают WASD. Пауза — Esc.')+'</p>',[['close','Понятно']]);
   for(const [id] of lines)if(id==='goblin')$('guide-goblin').getContext('2d').drawImage(goblins.raider[0],5,0,60,62);else guideIcon(id,$('guide-'+id));
+}
+function updateMenu(){
+  const winter=action('festive');
+  winter.title=(user.festive?'Выключить':'Включить')+' рождественское оформление';
+  winter.setAttribute('aria-pressed',String(user.festive));
+  $('winter').hidden=state!=='home'||!user.festive;
+  $('valley').hidden=state!=='home'||user.festive;
+  for(const btn of document.querySelectorAll('[data-level]')){
+    const i=+btn.dataset.level,mode=difficulties[i];
+    btn.setAttribute('aria-pressed',String(user.difficulty===i));
+    btn.title=mode.name+' · '+String(mode.start).replace('.',',')+'–'+mode.cap+' м/с';
+  }
+  showTitle();
 }
 function setMode(mode){
   state=mode;music();
   const home=mode==='home';
-  for(const id of ['valley','home','record','tools'])$(id).hidden=!home;
+  for(const id of ['home','record','tools'])$(id).hidden=!home;
+  updateMenu();
   for(const id of ['world','hud'])$(id).hidden=home;
   pointer=null;
 }
 function start(){
   updateName();hideDialog();enableAudio();
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
-  game=new Race(user.id,look(),user.best);
+  game=new Race(user.id,look(),user.bests[user.difficulty],user.difficulty,user.festive);
   $('runnerName').textContent=look().name;
   if(look().title){
     const t=document.createElement('span');t.textContent=titleOf(look(),user.id);
@@ -178,7 +194,7 @@ function start(){
 function pause(){
   if(state!=='running')return;
   state='paused';pointer=null;music();
-  dialog('pause','Пауза','<p>Пройдено <b>'+Math.floor(game.m)+' м</b></p>',[['resume','Продолжить'],['retry','Начать заново'],['home','К героям']]);
+  dialog('pause','Пауза','<p>'+game.mode.name+' · <b>'+Math.floor(game.m)+' м</b></p>',[['resume','Продолжить'],['retry','Начать заново'],['home','К героям']]);
 }
 function resume(){
   hideDialog();enableAudio();
@@ -196,8 +212,9 @@ function finish(){
     (record?'<p><b>Новый рекорд!</b></p>':'')+
     '<div class="scores"><div>Дистанция <b>'+Math.floor(game.m)+' м</b></div>'+
     '<div><span><i>'+svg('coin')+'</i>Монеты</span><b>'+game.coins+'</b></div>'+
-    '<div>Гоблины <b>'+game.kills+'</b></div>'+
-    '<div><span><i>'+svg('cup')+'</i>Рекорд</span><b>'+user.best+' м</b></div></div>',[['retry','Ещё забег'],['home','К героям']]);
+    (game.festive?'<div>Подарки <b>+'+game.presents+'</b></div>':'')+
+    '<div>Побеждено врагов <b>'+game.kills+'</b></div>'+
+    '<div><span><i>'+svg('cup')+'</i>Рекорд · '+game.mode.name+'</span><b>'+user.bests[game.difficulty]+' м</b></div></div>',[['retry','Ещё забег'],['home','К героям']]);
   document.querySelector('.resultName').textContent=fullName();
 }
 function goHome(){
@@ -220,6 +237,8 @@ function handle(button){
     case 'track':trackKey=button.dataset.key;return rewardScreen();
     case 'title':look().title=look().title===button.dataset.key?'':button.dataset.key;save();showTitle();return rewardScreen();
     case 'rewards':return rewardScreen();
+    case 'level':user.difficulty=+button.dataset.level;updateMenu();save();return;
+    case 'festive':user.festive=!user.festive;updateMenu();save();return;
     case 'music':user.music=!user.music;music();showSound();save();return;
     case 'strike':case 'skill':if(state==='running')game.input(key);return;
     case 'tab':return wardrobeTab(button.dataset.key);
@@ -309,12 +328,12 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 async function boot(){
-  await Promise.all(['portraits','company','city','valley'].map(id=>{
+  await Promise.all(['portraits','company','city','garden','square',user.festive?'winter':'valley'].map(id=>{
     const img=$(id);
     if(img.complete)return;
     return new Promise(resolve=>img.onload=img.onerror=resolve);
   }));
-  resize();showSound();selectHero(user.id,false);
+  resize();showSound();updateMenu();selectHero(user.id,false);
   $('loading').hidden=true;requestAnimationFrame(frame);
 }
 boot();

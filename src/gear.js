@@ -3,7 +3,7 @@
 const sun=['#5b2630','#c66222','#ffb627','#ffdf61','#fff8c0'];
 const frost=['#282342','#4c5687','#96afd9','#d5edff','#ffffff'];
 const scaleMail=['#1b142c','#392549','#643864','#a34a62','#f87b59'];
-const gemColors=['#87f7ff','#fce557','#ff335d'];
+const gemColors=['#87f7ff','#fce557','#ff335d','#eaffff'];
 function gem(c,x,y,size,color){
   const poly=(w,col)=>shape(c,col,x,y-w,x+w*.79,y,x,y+w,x-w*.79,y);
   poly(size+1.5,ink);poly(size+.6,sun[2]);poly(size-.5,color);
@@ -11,7 +11,7 @@ function gem(c,x,y,size,color){
   box(c,x-1,y-size/2,1.4,1.4,'#fff');
 }
 function pauldron(c,x,y,s,key,side){
-  const p=key===1?sun:scaleMail;
+  const p=key===3?iceMetal:key===1?sun:scaleMail;
   c.save();c.translate(x,y);c.scale(s*side,s);
   if(key===2){
     shape(c,ink,0,-8,17,-20,14,-4,24,-10,19,6,9,10);
@@ -25,9 +25,17 @@ function pauldron(c,x,y,s,key,side){
     shape(c,p[4],-5,-8+yy,3,-8+yy,5,-5+yy,-4,-4+yy);
     shape(c,p[4],-10,4+yy,2,7+yy,8,3+yy,2,9+yy);
   }
+  if(key===3){
+    for(let i=0;i<5;i++){
+      const x=-9+5*i,y=-10+Math.abs(i-2)*2;
+      tile(c,x,y,7,6,2,frost[2]);tile(c,x,y,6,4,1,'#fff');
+      shape(c,i%2?iceMetal[3]:iceMetal[4],x,9,x+5,9,x+2,14+(i%3)*2);
+    }
+  }
   gem(c,-5,2,4,gemColors[key]);c.restore();
 }
-function helm(c,key){
+function helm(c,key,wave=0){
+  if(key===3)return furCap(c,wave);
   const p=key===2?scaleMail:sun;
   for(const dir of [-1,1]){
     c.save();c.scale(dir,1);
@@ -54,7 +62,7 @@ function helm(c,key){
   gem(c,0,-1,6,key===1?'#48bcff':'#ff2a3e');
 }
 function cuirass(c,key){
-  const p=key===1?sun:scaleMail;
+  const p=key===3?iceMetal:key===1?sun:scaleMail;
   for(const side of [-1,1]){
     c.save();c.scale(side,1);
     shape(c,ink,-1,-5,14,-10,19,-6,14,9,0,14,-1,12);
@@ -66,9 +74,10 @@ function cuirass(c,key){
     }
     c.restore();
   }
-  gem(c,0,0,5,key===1?'#4ed2fe':'#fa2454');
+  gem(c,0,0,5,key===3?'#abffff':key===1?'#4ed2fe':'#fa2454');
 }
 function weaponArt(c,id,key){
+  if(key===3)return iceWeapon(c,id);
   const p=key===0?frost:key===1?sun:scaleMail;
   const bright=key===1?'#55ecff':key===2?'#ff3e68':skills[id].color;
   // The grip sits at (0,0), the weapon points up.
@@ -127,6 +136,14 @@ function weaponArt(c,id,key){
   }
 }
 function frontGear(c,id,l){
+  if(l.helm===3){
+    // Replace the plume, pointed hood and straw brim underneath the fur cap.
+    c.save();c.globalCompositeOperation='destination-out';
+    if(id===0)shape(c,'black',0,0,101,0,99,23,54,30,49,47,37,52,0,52);
+    if(id===2)shape(c,'black',0,0,99,0,102,24,44,31,34,41,0,41);
+    if(id===3)shape(c,'black',27,0,101,0,97,22,44,26,34,43,22,39);
+    c.restore();
+  }
   if(l.weapon){
     // Cut out only the original weapon, retaining each portrait's grip and hand.
     const areas=[
@@ -158,9 +175,18 @@ function frontGear(c,id,l){
     c.save();c.translate(x,y);c.scale(.98,.89);cuirass(c,l.armor);c.restore();
     pauldron(c,xe,ye,.71,l.armor,1);pauldron(c,xs,ys,.96,l.armor,-1);
   }
+  if(l.crest!=null){
+    const [cx,cy]=[[82,69],[76,68],[82,71],[77,74],[87,68],[86,69]][id];
+    const tone=trim[l.metal]||sun[2];
+    c.save();c.translate(cx,cy);c.scale(.81,.81);
+    shape(c,ink,-10,-9,10,-9,10,5,0,12,-10,5);
+    shape(c,tone,-9,-8,9,-8,9,4,0,10,-9,4);
+    shape(c,'#301238',-7,-6,7,-6,7,3,0,8,-7,3);
+    stampCrest(c,l.crest,0,0,11,tone);c.restore();
+  }
   if(l.helm){
     const [x,y,k]=[[77,31,.94],[76,27,.88],[79,31,.98],[74,25,.81],[82,25,.82],[81,25,.85]][id];
-    c.save();c.translate(x,y);c.scale(k,k);helm(c,l.helm);c.restore();
+    c.save();c.translate(x,y);c.scale(k,l.helm===3?Math.min(k,(y-1)/26):k);helm(c,l.helm);c.restore();
   }
 }
 function extraHead(c,id,l,wave){
@@ -187,19 +213,26 @@ function extraHead(c,id,l,wave){
     box(c,-13,12,26,2,id===4?frost[3]:sun[2]);
   }
 }
-function runnerGear(c,id,l,wave){
+function runnerGear(c,id,l,wave,cast=0){
   if(l.armor)for(const side of [-1,1])pauldron(c,side*14,31,.49,l.armor,side);
   if(l.helm){
-    c.save();c.translate(0,17);c.scale(.61,.55);helm(c,l.helm);c.restore();
+    c.save();c.translate(0,17);c.scale(.61,.55);helm(c,l.helm,wave);c.restore();
   }
-  if(id===2&&!l.weapon)return;
-  c.save();c.translate(19,42+wave*3);c.rotate(.19+wave*.12);c.scale(.62,.67);
+  c.save();
+  c.translate(18+Math.round(wave*1.7)-cast*5,42+wave*4-cast*11);
+  const tilt=[-.95,.12,-.45,-.58,-1.06,-.32][id];
+  c.rotate(.14+wave*.13+cast*tilt);c.scale(.56,.71+cast*.13);
   weaponArt(c,id,l.weapon);c.restore();
 }
 function itemIcon(el,type,key,id){
   const c=el.getContext('2d');const n=el.width;
   c.save();c.clearRect(0,0,n,n);c.scale(n/56,n/56);c.translate(28,28);
-  if(type==='helm'&&!key&&id!==0){
+  if(type==='crest'){
+    shape(c,ink,-21,-23,21,-23,20,10,0,25,-20,10);
+    shape(c,sun[3],-19,-21,19,-21,18,8,0,22,-18,8);
+    shape(c,'#a4213b',-16,-18,16,-18,15,6,0,18,-15,6);
+    stampCrest(c,key,0,-2,25,'#ffdf67');
+  }else if(type==='helm'&&!key&&id!==0){
     c.scale(1.02,1.02);c.translate(0,-16);
     if(id>=3)extraHead(c,id,{},0);
     else if(id===2){
@@ -236,4 +269,92 @@ function itemIcon(el,type,key,id){
     else{tile(c,-16,-19,32,38,7,'#9d54ec');tile(c,-12,-15,24,31,5,ink);gem(c,0,0,11,'#ff8bfc')}
   }
   c.restore();
+}
+
+// A small, reusable heraldic pattern appears on the portrait and back of the cloak.
+const heraldry=[
+  ['....#....','....#....','...###...','..#####..','#########','..#####..','...###...','....#....','....#....'],
+  ['.........','.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'],
+  ['....#....','#..###..#','##..#..##','###.#.###','#########','.#######.','.#######.','.........','.#######.'],
+  ['..#.#.#..','...###...','#...#...#','.#..#..#.','#########','.#..#..#.','#...#...#','...###...','..#.#.#..']
+];
+function stampCrest(c,index,x,y,sz,tone){
+  const pattern=heraldry[index]||heraldry[0];
+  c.save();c.translate(x,y);c.scale(sz/9,sz/9);
+  for(let i=0;i<9;i++)for(let j=0;j<9;j++)if(pattern[i][j]==='#'){
+    c.fillStyle=i<3?'#fffbdc':tone;c.fillRect(j-4.5,i-4.5,1.08,1.08);
+  }
+  c.restore();
+}
+const iceMetal=['#112244','#25456f','#2282b1','#6fe6f5','#edffff'];
+function furCap(c,wave){
+  const d=wave*2;
+  shape(c,ink,-29,0,-25,-14,-13,-23,-2,-26,13,-24,23,-14,27,-3,25,4,-28,4);
+  shape(c,'#801632',-27,-2,-21,-15,-6,-24,12,-22,21,-13,25,-2,19,1);
+  shape(c,'#cc1f37',-25,-3,-19,-17,-8,-24,7,-22,14,-16,19,-6);
+  shape(c,'#ff5250',-21,-9,-18,-17,-7,-22,6,-21,-7,-17,-6,-13);
+  shape(c,ink,-16,-23,-27,-20,-34+d,-9,-38+d,-2,-27+d,-3,-16,-15,-5,-19);
+  shape(c,'#f5313a',-12,-22,-25,-18,-33+d,-5,-24,-11,-13,-17);
+  for(const [x,y,w] of [[-33+d,-3,6],[-29,-4,4],[-30+d,1,4]]){
+    tile(c,x-w-1,y-w-1,2*w+2,2*w+2,3,ink);
+    tile(c,x-w+1,y-w+1,2*w-2,2*w-2,2,'#dbe6f8');
+    box(c,x-w+2,y-w+2,w,3,'#fff');
+  }
+  tile(c,-28,-8,56,13,3,ink);
+  for(let i=0;i<7;i++){
+    const x=-26+i*7,y=-7+Math.sin(i*1.6);
+    tile(c,x,y,10,10,2,'#96afd6');tile(c,x,y,9,8,2,'#edfaff');
+    box(c,x+2,y,4,3,'white');
+  }
+  shape(c,'#12494b',10,-4,3,-12,9,-11,11,-14,15,-8,22,-11,19,-4);
+  shape(c,'#52d670',9,-7,7,-10,11,-10,13,-6,19,-9,17,-6);
+  tile(c,11,-7,7,7,1,'#a71838');box(c,12,-7,3,3,'#ff6656');
+}
+function iceWeapon(c,id){
+  const blade=(x,y,w,h,angle=0)=>{
+    c.save();c.translate(x,y);c.rotate(angle);
+    shape(c,ink,-w-1,1,-w-1,-h*.67,0,-h-2,w+1,-h*.67,w+1,1);
+    shape(c,'#2fb3e7',-w,0,-w,-h*.6,0,-h,w,-h*.6,w,0);
+    shape(c,'#b3fcff',-w,0,-w,-h*.6,0,-h,0,-h*.18);
+    shape(c,'white',-w,-h*.42,-w,-h*.6,0,-h);
+    c.restore();
+  };
+  box(c,-2,-15,5,21,ink);box(c,-1,-15,3,21,iceMetal[2]);box(c,0,-12,1,18,'#aeffff');
+  if(id===0){
+    blade(0,-11,5,24);
+    for(const dir of [-1,1])blade(dir*4,-9,2,7,dir*.87);
+  }else if(id===1){
+    for(const dir of [-1,1]){
+      c.save();c.scale(1,dir);
+      shape(c,ink,-3,-3,2,-20,-4,-34,5,-29,10,-16,6,-2);
+      shape(c,iceMetal[2],-1,-4,4,-19,0,-30,4,-27,8,-17,4,-5);
+      shape(c,iceMetal[4],2,-5,6,-16,2,-29,7,-23,7,-15);
+      shape(c,iceMetal[4],-3,-31,-8,0,-7,0);
+      blade(5,-14,2,8,.95);
+      c.restore();
+    }
+  }else if(id===2){
+    for(const dir of [-1,1])blade(2*dir,-14,2.4,11,.42*dir);
+    blade(0,-14,4,19);
+  }else if(id===3){
+    for(const j of [-1,0,1])blade(6*j,-15,2,j?13:18,.08*j);
+    box(c,-9,-15,18,4,ink);box(c,-8,-15,16,2,iceMetal[3]);
+  }else if(id===4){
+    for(const dir of [-1,1]){
+      c.save();c.scale(dir,1);
+      shape(c,ink,0,-24,9,-33,17,-28,13,-22,18,-16,8,-12,0,-17);
+      shape(c,iceMetal[2],0,-23,10,-31,15,-27,11,-21,15,-17,9,-15,0,-19);
+      shape(c,iceMetal[4],2,-23,10,-31,15,-27,10,-28,9,-24);
+      shape(c,iceMetal[3],7,-21,13,-17,10,-15,0,-19);
+      c.restore();
+    }
+  }else{
+    c.save();c.translate(0,-23);
+    for(let i=0;i<6;i++){
+      blade(0,-1,1.5,10);
+      shape(c,iceMetal[4],-5,-8,0,-5,5,-8,0,-2);c.rotate(TAU/6);
+    }
+    c.restore();
+  }
+  gem(c,0,id===4?-21:id===5?-23:-10,4,'#28bfff');
 }

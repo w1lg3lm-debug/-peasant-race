@@ -28,3 +28,30 @@ test('all six milestones unlock independently and checkpoints never double count
   }
   assert.equal(epithet('money',0,1),'Златорукая');assert.equal(epithet('metres',0,3),'Быстроногий');
 });
+test('separate personal bests, persistent outfits and shared milestones',()=>{
+  const account=migrate({best:878,looks:[{helm:2}]});
+  assert.deepEqual([...account.bests],[0,878,0]);
+  assert.equal(account.festive,true);assert.equal(account.difficulty,1);
+  assert.equal(account.looks[0].crest,0);assert.equal(account.looks[0].helm,2);
+  account.festive=false;account.difficulty=2;account.looks[0].crest=3;
+  const r={difficulty:2,m:122,coins:40};
+  assert.equal(deposit(r,account).length,1);
+  deposit(r,account);deposit({difficulty:0,m:999,coins:5},account);
+  const restored=migrate(account);
+  assert.deepEqual([...restored.bests],[999,878,122]);
+  assert.equal(restored.best,999);assert.equal(restored.money,45);
+  assert.equal(restored.metres,1999);assert.equal(restored.festive,false);
+  assert.equal(restored.difficulty,2);assert.equal(restored.looks[0].crest,3);
+});
+test('the holiday title unlocks once across multiple runs and survives a reload',()=>{
+  let account=migrate(),r={m:7,coins:5,presents:5};
+  assert.equal(deposit(r,account).length,0);
+  assert.equal(deposit(r,account).length,0);
+  account=migrate(account);assert.equal(account.presents,5);
+  r={m:9,coins:8,presents:7};
+  assert.equal(deposit(r,account)[0].key,'winter');
+  assert.equal(deposit(r,account).length,0);
+  account.looks[0].title='winter';account.festive=false;
+  assert.equal(migrate(account).looks[0].title,'winter');
+  assert.equal(migrate(account).presents,12);
+});

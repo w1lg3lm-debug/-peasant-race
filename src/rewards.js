@@ -1,4 +1,5 @@
 "use strict";
+const FESTIVE_GOAL=12,festiveTitle='Звезда Севера';
 const milestones=[1000,2000,5000,10000,100000,999999];
 const ranks=['Новобранец','Бывалый','Ветеран','Уважаемый','Легенда','Божество'];
 const rewards={
@@ -23,13 +24,17 @@ function epithet(track,i,id){
 function migrate(saved){
   const prior=saved?.looks||[];
   const result={id:roles[saved?.id]?saved.id:3,best:saved?.best||0,audio:saved?.audio??true,
+    presents:saved?.presents??0,
+    difficulty:[0,1,2].includes(saved?.difficulty)?saved.difficulty:1,festive:saved?.festive??true,
+    bests:[0,1,2].map(i=>saved?.bests?.[i]??(i===1?saved?.best||0:0)),
     music:saved?.music??true,metres:saved?.metres??saved?.best??0,money:saved?.money||0};
   result.looks=initialColors.map((cloth,id)=>({
-    name:names[id][0],cloth,metal:0,aura:0,weapon:0,helm:0,armor:0,title:'',...prior[id]
+    name:names[id][0],cloth,metal:0,aura:0,weapon:0,helm:0,armor:0,crest:0,title:'',...prior[id]
   }));
   return result;
 }
 function titleOf(l,id){
+  if(l.title==='winter')return user.presents>=FESTIVE_GOAL?festiveTitle:'';
   const [track,i]=l.title.split('-');
   return rewards[track]&&+i<tier(user[track])?epithet(track,+i,id):'';
 }
@@ -41,7 +46,13 @@ function deposit(r,account){
   account.money+=Math.max(0,r.coins-(r.paidGold||0));
   r.paidM=distance;r.paidGold=r.coins;
   account.best=Math.max(account.best,distance);
+  const mode=r.difficulty??1;
+  account.bests[mode]=Math.max(account.bests[mode],distance);
   const added=[];
+  const oldGifts=account.presents;
+  account.presents+=Math.max(0,(r.presents||0)-(r.paidPresents||0));
+  r.paidPresents=r.presents||0;
+  if(oldGifts<FESTIVE_GOAL&&account.presents>=FESTIVE_GOAL)added.push({key:'winter'});
   for(const [j,key] of ['metres','money'].entries()){
     for(let i=before[j];i<tier(account[key]);i++)added.push({key,i});
   }
@@ -51,7 +62,7 @@ function checkpoint(){
   if(!game)return;
   const fresh=deposit(game,user);
   for(const {key,i} of fresh){
-    const text=epithet(key,i,user.id);
+    const text=key==='winter'?festiveTitle:epithet(key,i,user.id);
     game.awards.push(text);
     game.banner='Новое прозвище · '+text;game.bannerTime=2.2;
     sfx('power');
@@ -71,13 +82,18 @@ function rewardScreen(){
   }).join('');
   const progress=level===6?100:n/milestones[level]*100;
   const text=level===6?'Все награды получены':'До звания «'+ranks[level]+'» ещё '+fmt(milestones[level]-n)+' '+data.unit;
+  const open=user.presents>=FESTIVE_GOAL,picked=look().title==='winter';
+  const event=(user.festive||open)?'<button class="prize winter" data-act="title" data-key="winter" aria-pressed="'+picked+'" '+(open?'':'disabled')+'>'+
+    '<canvas id="present" width="32" height="32"></canvas><span class="prizeName"><small>Рождество · собери 12 подарков</small>'+festiveTitle+'</span>'+
+    '<span class="limit">'+(picked?'Снять':open?'Выбрать':user.presents+'/'+FESTIVE_GOAL)+'</span></button>':'';
   dialog('rewards','Награды','<div class="tabs">'+tabs+'</div><div class="amount">'+fmt(n)+' '+data.unit+'</div>'+
     '<div class="trackBar"><div style="width:'+progress+'%"></div></div><p>'+text+'</p>'+
-    '<div class="prizes">'+list+'</div><p class="explain">'+(trackKey==='metres'?'Каждое звание открывает прозвище и магический след.':'Каждое звание открывает прозвище и цвет отделки.')+' Прогресс суммируется за все забеги.</p>',[['close','К героям']]);
+    '<div class="prizes">'+event+list+'</div><p class="explain">'+(trackKey==='metres'?'Каждое звание открывает прозвище и магический след.':'Каждое звание открывает прозвище и цвет отделки.')+' Прогресс суммируется за все забеги.</p>',[['close','К героям']]);
+  if(event)$('present').getContext('2d').drawImage(wrappedCoin,0,0);
 }
 function showTitle(){
   $('nickname').textContent=titleOf(look(),user.id)?fullName():'';
   $('nickname').hidden=!$('nickname').textContent;
-  $('best').textContent=fmt(user.best)+' м';
+  $('best').textContent=fmt(user.bests[user.difficulty])+' м';
   $('gift').classList.toggle('earned',tier(user.metres)+tier(user.money)>0);
 }

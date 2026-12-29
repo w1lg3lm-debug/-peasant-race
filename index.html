@@ -5,20 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#201332">
   <title>Крестьянский забег</title>
-  <meta name="description" content="Выбери героя и убеги от дракона по старому мосту. Бесплатная игра в браузере для компьютера и телефона.">
+  <meta name="description" content="Выбери героя и убеги от дракона через магический сад и горящую площадь к замку. Бесплатная игра в браузере для компьютера и телефона.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <audio id="theme" src="assets/run.mp3" preload="auto" loop></audio>
   <main id="stage">
     <picture>
-      <source media="(max-aspect-ratio:9/10)" srcset="assets/phone.png">
-      <img id="valley" alt="" src="assets/valley.png" fetchpriority="high">
+      <source media="(max-aspect-ratio:9/10)" srcset="assets/winter-mobile.webp">
+      <img id="winter" alt="" src="assets/winter.webp" fetchpriority="high">
     </picture>
-    <img id="company" alt="" src="assets/company.png" hidden>
-    <img id="portraits" alt="" src="assets/heroes.png" hidden>
-    <img id="city" alt="" src="assets/city.png" hidden>
+    <picture>
+      <source media="(max-aspect-ratio:9/10)" srcset="assets/phone.webp">
+      <img id="valley" alt="" src="assets/valley.webp" hidden fetchpriority="low">
+    </picture>
+    <img id="company" alt="" src="assets/company.webp" hidden>
+    <img id="portraits" alt="" src="assets/heroes.webp" hidden>
+    <img id="garden" alt="" src="assets/garden.webp" hidden>
+    <img id="square" alt="" src="assets/square.webp" hidden>
+    <img id="city" alt="" src="assets/city.webp" hidden>
     <canvas id="world" aria-label="Забег по крепостному мосту" hidden></canvas>
     <section id="home" aria-label="Выбор героя">
       <canvas id="sparks"></canvas>
@@ -41,6 +47,11 @@
           </div>
           <button data-act="style" class="frame outfit"><i data-icon="shirt"></i>Арсенал</button>
         </div>
+        <div class="frame" id="difficulty" role="group" aria-label="Сложность">
+          <button data-act="level" data-level="0">Лёгкий</button>
+          <button data-act="level" data-level="1" aria-pressed="true">Обычный</button>
+          <button data-act="level" data-level="2">Хард</button>
+        </div>
         <button class="go" data-act="play"><i data-icon="play"></i>Начать забег</button>
       </div>
       <footer>
@@ -54,6 +65,9 @@
     </section>
     <button id="record" data-act="rewards" class="frame badge" title="Открыть награды"><i data-icon="cup"></i><span id="recordText">Рекорд <b id="best">0 м</b></span><span id="gift">Награды</span></button>
     <div id="tools">
+      <button class="frame square" data-act="festive" aria-label="Рождественский праздник" aria-pressed="true"><i>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 0V24M2 6L22 18M2 18L22 6M8 3L12 6L16 3M8 21L12 18L16 21M2 11L7 9L6 4M18 20L17 15L22 13M2 13L7 15L6 20M18 4L17 9L22 11"/></svg>
+      </i></button>
       <button class="frame square" data-act="music" aria-label="Музыка"><i></i></button>
       <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
       <button class="frame square" data-act="help" aria-label="Как играть" title="Как играть"><i data-icon="help"></i></button>
@@ -68,6 +82,7 @@
         <span id="distance">0 м</span>
         <div><i data-icon="coin"></i><span id="gold">0</span></div>
       </div>
+      <div id="location"><span id="region"></span><span id="speed"></span><i></i></div>
       <div class="pauseButtons">
         <button class="frame square" data-act="music" aria-label="Музыка"><i></i></button>
       <button class="frame square" data-act="sound" aria-label="Звук"><i data-icon="sound"></i></button>
@@ -90,13 +105,14 @@
     </div>
     <div id="loading">Загрузка…</div>
   </main>
-  <script src="src/art.js?v=2"></script>
-  <script src="src/combat.js?v=2"></script>
-  <script src="src/runner.js?v=2"></script>
-  <script src="src/road.js?v=2"></script>
-  <script src="src/gear.js?v=2"></script>
-  <script src="src/battle-art.js?v=2"></script>
-  <script src="src/rewards.js?v=2"></script>
-  <script src="src/game.js?v=2"></script>
+  <script src="src/art.js?v=3"></script>
+  <script src="src/combat.js?v=3"></script>
+  <script src="src/runner.js?v=3"></script>
+  <script src="src/road.js?v=3"></script>
+  <script src="src/gear.js?v=3"></script>
+  <script src="src/battle-art.js?v=3"></script>
+  <script src="src/rewards.js?v=3"></script>
+  <script src="src/hero-fx.js?v=3"></script>
+  <script src="src/game.js?v=3"></script>
 </body>
 </html>

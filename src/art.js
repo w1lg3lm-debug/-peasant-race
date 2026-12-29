@@ -159,6 +159,12 @@ function sparkle(t,look) {
     if(glow){c.fillRect(x-1,y-r*1.6,2,r*3.2);c.fillRect(x-r*1.6,y-1,r*3.2,2)}
   }
   for(let i=1;i<=95;i++){
+    if(user.festive){
+      const size=i%4+1,phase=(i*.279+t*(.034+.012*size))%1;
+      c.globalAlpha=.76*Math.sin(Math.PI*phase);
+      glint((i*.618%1)*w+Math.sin(2*i+t)*16,h*phase,size,'#cdf4ff',i%9===0);
+      continue;
+    }
     const phase=(t*.15+i*.39)%1;
     const x=(i*395.5%w)+Math.sin(i+t*2)*8,y=h*(1.02-phase*.57);
     c.globalAlpha=Math.sin(phase*Math.PI)*.74;
